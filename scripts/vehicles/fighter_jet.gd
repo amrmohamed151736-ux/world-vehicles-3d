@@ -102,7 +102,8 @@ func _build_placeholder_model() -> void:
     for side in [-1.0, 1.0]:
         var fin := _add_box(visual_root, Vector3(0.12, 1.05, 1.0), wing_color.darkened(0.08), Vector3(side * 0.58, 1.03, 2.5), "TwinAngledTailFin")
         fin.rotation.z = side * deg_to_rad(18.0)
-    _add_cylinder(visual_root, 0.34, 0.32, dark_metal, Vector3(0.0, 0.48, 3.46), "AfterburnerNozzle")
+    var nozzle := _add_cylinder(visual_root, 0.34, 0.32, dark_metal, Vector3(0.0, 0.48, 3.46), "AfterburnerNozzle")
+    nozzle.rotation = Vector3(PI * 0.5, 0.0, 0.0)
     _add_emissive_box(visual_root, Vector3(0.12, 0.08, 0.38), Color(0.86, 0.92, 1.0, 1.0), Vector3(0.0, 0.47, -4.47), "NoseNavigationLight", 2.5)
 
 func _add_swept_surface(parent: Node3D, side: float, color: Color, node_name: String) -> void:

@@ -48,9 +48,9 @@ func _run_startup_self_test() -> void:
         quit(1)
         return
     var garage_manager := manager.get_node_or_null("GarageManager")
-    garage_manager.open_for(manager.get("active_vehicle"))
+    garage_manager.call("open_for", manager.get("active_vehicle"))
     await process_frame
-    var garage_ui := garage_layer.get_node_or_null("GarageHUD")
+    var garage_ui := garage_layer.get_node_or_null("GarageHUD") as Control
     if garage_ui == null or not garage_ui.is_inside_tree() or not garage_ui.visible:
         push_error("SELF_TEST_FAIL: GarageHUD was not added to GarageLayer.")
         quit(1)
