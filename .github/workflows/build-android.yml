@@ -17,7 +17,7 @@ jobs:
       image: barichello/godot-ci:4.3
     env:
       GODOT_VERSION: "4.3"
-      EXPORT_NAME: "WorldVehicles-Phase2"
+      EXPORT_NAME: "WorldVehicles-Phase3"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -41,6 +41,9 @@ jobs:
       - name: Import and validate project
         run: godot --headless --editor --path . --quit
 
+      - name: Headless main-scene smoke test
+        run: godot --headless --path . --quit-after 3
+
       - name: Export Android debug APK
         run: |
           mkdir -p build/android
@@ -50,6 +53,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: world-vehicles-3d-android-debug
-          path: build/android/WorldVehicles-Phase2.apk
+          path: build/android/WorldVehicles-Phase3.apk
           if-no-files-found: error
           retention-days: 14

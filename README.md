@@ -1,48 +1,36 @@
-# World Vehicles 3D — Phase 2
+# World Vehicles 3D — Phase 3
 
-A modular Godot 4.3+ 3D vehicle sandbox targeting Android and the GL Compatibility renderer.
+A modular Godot 4.3+ vehicle sandbox for Android using the GL Compatibility renderer, with a 60 FPS target.
 
-## Phase 2
+## Phase 3 features
 
-- Data-driven spawning from JSON definitions in `res://data/vehicles/`.
-- Sports car arcade-sim handling, configurable turbo, and exhaust flame particles.
-- Superbike high-speed handling with dynamic lean and acceleration wheelie.
-- Fighter jet take-off, flight steering, throttle, and afterburner.
-- A pooled fictional training-pulse system with guided energy orbs and simple training targets. These are abstract arcade effects, not realistic weapons.
-- Adaptive touch HUD, vehicle switching, speedometer, altitude, and boost meter.
-- Keyboard controls for desktop testing.
+- Expanded world zones: connected asphalt highway loop, feeder roads, guardrails and speed signs; extended airfield with hangars and aerial rings; desert/off-road terrain with gentle dunes, ramps and low-poly mountains; and a downtown block with batched low-poly buildings.
+- Distance-based zone visibility updated at a low frequency to reduce mid-range mobile rendering load.
+- Universal Garage overlay for all vehicles. Engine, turbo/afterburner and grip/agility upgrades apply live, paint swatches update vehicle materials, and tuning is saved to `user://garage_save.json`.
+- Reset-to-stock control and live Speed / Acceleration / Turbo / Handling previews.
+- Optional procedural engine tone generated at runtime with a boost cue. The audio component disables itself on headless/dedicated-server runs and the HUD provides a mute toggle.
+- Optional `model_path` in any vehicle JSON. A valid `.glb` PackedScene is attached automatically; missing or empty paths use the procedural placeholder model.
 
 ## Controls
 
-### Car and superbike
+- Use the existing driving and flight touch controls.
+- Tap **GARAGE** to pause the current vehicle and tune it; **CLOSE** resumes it.
+- Tap **SOUND ON / MUTED** to toggle procedural audio.
+- **SWITCH** cycles the active vehicle.
+- Desktop controls from Phase 2 remain: WASD / arrows, Space, Shift, F and E for the training controls.
 
-- WASD / Arrow keys: steer and accelerate / brake.
-- Touch: Steer Left, Steer Right, Gas, Brake / Reverse, Turbo.
-- Shift: Turbo.
-- Space: Brake.
+## Drop-in GLB models
 
-### Fighter jet
+Place imported GLB files under `res://assets/models/`, then set a vehicle definition's `model_path`, for example:
 
-- W / S: Pitch.
-- A / D: Roll.
-- Space: Throttle.
-- Shift: Afterburner.
-- F: Hold for repeated training pulses.
-- E: Launch one guided training orb.
-- Touch: Pitch, Roll, Throttle, Afterburner, Pulse, Guided Orb.
+```json
+"model_path": "res://assets/models/sports_car.glb"
+```
 
-### Camera and switching
+Leave `model_path` empty to keep the built-in low-poly placeholder. No model files are required for the project to run.
 
-- Drag: orbit the follow camera.
-- Pinch / mouse wheel: zoom.
-- Switch Vehicle: cycle between all three spawned vehicles.
+## Android CI
 
-## Open in Godot
+Every push to `main` imports and validates the project, launches a short headless main-scene smoke test, exports an Android Debug APK with `barichello/godot-ci:4.3`, and uploads the APK as the `world-vehicles-3d-android-debug` artifact.
 
-Import `project.godot` with Godot 4.3 or newer and run the main scene.
-
-## Android build
-
-Every push to `main` runs the Android debug export workflow using `barichello/godot-ci:4.3`. The debug APK is uploaded as the `world-vehicles-3d-android-debug` workflow artifact.
-
-The Android export preset and ETC2/ASTC texture import setting are retained.
+The Android export preset, ETC2/ASTC texture import and GL Compatibility renderer are retained.

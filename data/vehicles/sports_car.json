@@ -2,6 +2,8 @@
   "id": "sports_car",
   "display_name": "Sports Car",
   "category": "ground_vehicle",
+  "model_path": "",
+  "stock_paint_color": "d83b32",
   "mass_kg": 1480,
   "engine_power": 15.5,
   "max_speed_kmh": 320,

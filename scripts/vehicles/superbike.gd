@@ -7,7 +7,8 @@ var _wheelie_angle: float = 0.0
 
 func _ready() -> void:
     super._ready()
-    _build_placeholder_model()
+    if not _attach_optional_model():
+        _build_placeholder_model()
     var exhaust_data: Dictionary = vehicle_data.get("exhaust_offset", {"x": 0.0, "y": 0.55, "z": 1.45})
     var exhaust_position := Vector3(
         float(exhaust_data.get("x", 0.0)),
@@ -38,7 +39,6 @@ func _physics_process(delta: float) -> void:
     var lean_target: float = -steering * speed_factor * 0.58
     var acceleration_factor: float = clampf(throttle * speed_factor, 0.0, 1.0)
     var wheelie_target: float = (0.10 * acceleration_factor) + (0.035 if boost_on else 0.0)
-
     _lean_angle = lerp_angle(_lean_angle, lean_target, 1.0 - exp(-7.5 * delta))
     _wheelie_angle = lerp_angle(_wheelie_angle, wheelie_target, 1.0 - exp(-4.0 * delta))
     visual_root.rotation.z = _lean_angle
@@ -62,12 +62,10 @@ func _build_placeholder_model() -> void:
     var frame_color := Color(0.08, 0.16, 0.24, 1.0)
     var fairing_color := Color(0.95, 0.55, 0.05, 1.0)
     var tire_color := Color(0.018, 0.02, 0.025, 1.0)
-
     _add_box(visual_root, Vector3(0.42, 0.55, 1.9), frame_color, Vector3(0.0, 0.77, -0.05), "BikeFrame")
     _add_box(visual_root, Vector3(0.9, 0.52, 0.95), fairing_color, Vector3(0.0, 1.12, -0.7), "FrontFairing")
     _add_box(visual_root, Vector3(0.55, 0.2, 0.72), Color(0.06, 0.07, 0.08, 1.0), Vector3(0.0, 1.05, 0.48), "Seat")
     _add_box(visual_root, Vector3(1.35, 0.12, 0.18), frame_color, Vector3(0.0, 1.38, -1.0), "Handlebar")
-
     _add_cylinder(visual_root, 0.53, 0.22, tire_color, Vector3(0.0, 0.53, -1.42), "FrontWheel")
     _add_cylinder(visual_root, 0.53, 0.22, tire_color, Vector3(0.0, 0.53, 1.28), "RearWheel")
     _add_box(visual_root, Vector3(0.5, 0.35, 0.55), fairing_color.darkened(0.08), Vector3(0.0, 0.78, 0.45), "RearBody")

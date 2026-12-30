@@ -46,3 +46,16 @@ static func load_vehicle_data(vehicle_id: String) -> Dictionary:
         push_error("Vehicle JSON root must be an object: %s" % file_path)
         return {}
     return parsed_data
+
+
+static func get_optional_model_path(definition: Dictionary) -> String:
+    var model_path: String = str(definition.get("model_path", "")).strip_edges()
+    if model_path.is_empty():
+        return ""
+    if not model_path.to_lower().ends_with(".glb"):
+        push_warning("Vehicle model_path must point to a .glb file: %s" % model_path)
+        return ""
+    if not ResourceLoader.exists(model_path):
+        push_warning("Vehicle GLB model is not present yet; using procedural fallback: %s" % model_path)
+        return ""
+    return model_path

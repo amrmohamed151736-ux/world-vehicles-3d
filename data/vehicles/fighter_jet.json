@@ -2,6 +2,8 @@
   "id": "fighter_jet",
   "display_name": "Fighter Jet",
   "category": "air_vehicle",
+  "model_path": "",
+  "stock_paint_color": "8c9aa6",
   "mass_kg": 12800,
   "engine_power": 32.0,
   "max_speed_kmh": 2100,

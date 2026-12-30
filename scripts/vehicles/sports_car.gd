@@ -5,7 +5,9 @@ var exhaust_particles: CPUParticles3D
 
 func _ready() -> void:
     super._ready()
-    _build_placeholder_model()
+    if not _attach_optional_model():
+        _build_placeholder_model()
+
     var exhaust_data: Dictionary = vehicle_data.get("exhaust_offset", {})
     var exhaust_position := Vector3(
         float(exhaust_data.get("x", -0.72)),
@@ -48,7 +50,7 @@ func _build_placeholder_model() -> void:
     var glass_color := Color(0.08, 0.19, 0.25, 1.0)
     var tire_color := Color(0.025, 0.03, 0.035, 1.0)
     _add_box(visual_root, Vector3(2.05, 0.62, 4.35), body_color, Vector3(0.0, 0.62, 0.0), "CarBody")
-    _add_box(visual_root, Vector3(1.55, 0.72, 1.9), glass_color, Vector3(0.0, 1.22, -0.42), "Cabin")
+    _add_box(visual_root, Vector3(1.55, 0.72, 1.9), glass_color, Vector3(0.0, 1.22, -0.42), "CabinGlass")
     _add_box(visual_root, Vector3(1.92, 0.12, 1.1), body_color.lightened(0.1), Vector3(0.0, 0.9, -1.55), "Hood")
     _add_box(visual_root, Vector3(1.95, 0.16, 0.22), Color(0.95, 0.08, 0.04, 1.0), Vector3(0.0, 0.75, 2.18), "RearBumper")
     for side in [-1.0, 1.0]:

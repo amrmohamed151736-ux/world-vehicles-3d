@@ -3,16 +3,20 @@ class_name TouchHUD
 
 signal switch_vehicle_requested
 signal guidance_requested
+signal garage_requested
+signal mute_requested(muted: bool)
 
 var _is_jet_mode: bool = false
 var _pressed_actions: Dictionary = {}
 var _control_state: Dictionary = {}
+var _audio_muted: bool = false
 
 var _mode_label: Label
 var _speed_label: Label
 var _boost_bar: ProgressBar
 var _left_grid: GridContainer
 var _right_grid: GridContainer
+var _mute_button: Button
 
 
 func _ready() -> void:
@@ -77,19 +81,38 @@ func _build_interface() -> void:
     _boost_bar.custom_minimum_size = Vector2(180.0, 12.0)
     info_box.add_child(_boost_bar)
 
+    var top_buttons := HBoxContainer.new()
+    top_buttons.anchor_left = 0.48
+    top_buttons.anchor_top = 0.025
+    top_buttons.anchor_right = 0.982
+    top_buttons.anchor_bottom = 0.12
+    top_buttons.add_theme_constant_override("separation", 6)
+    add_child(top_buttons)
+
     var switch_button := Button.new()
-    switch_button.text = "SWITCH VEHICLE"
-    switch_button.anchor_left = 0.72
-    switch_button.anchor_top = 0.025
-    switch_button.anchor_right = 0.98
-    switch_button.anchor_bottom = 0.12
-    switch_button.offset_left = 0.0
-    switch_button.offset_top = 0.0
-    switch_button.offset_right = 0.0
-    switch_button.offset_bottom = 0.0
-    switch_button.add_theme_font_size_override("font_size", 15)
+    switch_button.text = "SWITCH"
+    switch_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    switch_button.custom_minimum_size = Vector2(105, 44)
+    switch_button.add_theme_font_size_override("font_size", 13)
     switch_button.pressed.connect(func() -> void: switch_vehicle_requested.emit())
-    add_child(switch_button)
+    top_buttons.add_child(switch_button)
+
+    var garage_button := Button.new()
+    garage_button.text = "GARAGE"
+    garage_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    garage_button.custom_minimum_size = Vector2(95, 44)
+    garage_button.add_theme_font_size_override("font_size", 13)
+    garage_button.pressed.connect(func() -> void: garage_requested.emit())
+    top_buttons.add_child(garage_button)
+
+    _mute_button = Button.new()
+    _mute_button.text = "SOUND ON"
+    _mute_button.toggle_mode = true
+    _mute_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    _mute_button.custom_minimum_size = Vector2(92, 44)
+    _mute_button.add_theme_font_size_override("font_size", 12)
+    _mute_button.toggled.connect(_on_mute_toggled)
+    top_buttons.add_child(_mute_button)
 
     var left_panel := _create_panel(0.018, 0.67, 0.37, 0.975)
     _left_grid = GridContainer.new()
@@ -100,6 +123,12 @@ func _build_interface() -> void:
     _right_grid = GridContainer.new()
     _right_grid.columns = 2
     right_panel.add_child(_right_grid)
+
+
+func _on_mute_toggled(muted: bool) -> void:
+    _audio_muted = muted
+    _mute_button.text = "MUTED" if muted else "SOUND ON"
+    mute_requested.emit(muted)
 
 
 func _create_panel(left: float, top: float, right: float, bottom: float) -> PanelContainer:

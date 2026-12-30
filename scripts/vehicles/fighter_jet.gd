@@ -12,7 +12,8 @@ var _guided_cooldown: float = 0.0
 func _ready() -> void:
     super._ready()
     _ground_height = float(vehicle_data.get("spawn_height", 0.2))
-    _build_placeholder_model()
+    if not _attach_optional_model():
+        _build_placeholder_model()
     afterburner_particles = _add_safe_flame_particles(visual_root, Vector3(0.0, 0.28, 3.65), 24)
 
     pulse_pool = TrainingPulsePoolScript.new()
@@ -26,27 +27,23 @@ func _physics_process(delta: float) -> void:
     var boost_on: bool = _update_boost(delta)
     var throttle_input: float = clampf(float(controls.get("throttle", 0.0)), 0.0, 1.0)
     throttle_level = move_toward(throttle_level, throttle_input, delta * 0.75)
-
     var flight_data: Dictionary = vehicle_data.get("flight", {})
     var max_speed_kmh: float = float(vehicle_data.get("max_speed_kmh", flight_data.get("top_speed_kmh", 2100.0)))
     var max_speed_mps: float = max_speed_kmh / 3.6
     var engine_power: float = float(vehicle_data.get("engine_power", 32.0))
-    var boost_multiplier: float = 1.2 if boost_on else 1.0
+    var boost_multiplier: float = float(vehicle_data.get("turbo_boost", {}).get("power_multiplier", 1.2)) if boost_on else 1.0
     var target_speed: float = max_speed_mps * throttle_level * boost_multiplier
-    _signed_speed_mps = move_toward(
-        _signed_speed_mps,
-        target_speed,
-        engine_power * (1.35 if boost_on else 1.0) * delta
-    )
+    _signed_speed_mps = move_toward(_signed_speed_mps, target_speed, engine_power * (1.35 if boost_on else 1.0) * delta)
     if throttle_level < 0.04:
         _signed_speed_mps = move_toward(_signed_speed_mps, 0.0, 2.4 * delta)
 
+    var handling: Dictionary = vehicle_data.get("handling", {})
     var pitch_input: float = float(controls.get("pitch", 0.0))
     var roll_input: float = float(controls.get("roll", 0.0))
     var speed_factor: float = clampf(_signed_speed_mps / 65.0, 0.0, 1.0)
-    rotate_object_local(Vector3.RIGHT, pitch_input * delta * 0.72 * speed_factor)
-    rotate_y(roll_input * delta * 0.28 * speed_factor)
-    rotate_object_local(Vector3.FORWARD, -roll_input * delta * 1.05 * speed_factor)
+    rotate_object_local(Vector3.RIGHT, pitch_input * delta * float(handling.get("pitch_rate", 0.72)) * speed_factor)
+    rotate_y(roll_input * delta * float(handling.get("yaw_rate", 0.28)) * speed_factor)
+    rotate_object_local(Vector3.FORWARD, -roll_input * delta * float(handling.get("roll_rate", 1.05)) * speed_factor)
 
     var takeoff_speed_kmh: float = float(flight_data.get("takeoff_speed_kmh", 220.0))
     var takeoff_speed_mps: float = takeoff_speed_kmh / 3.6
@@ -111,5 +108,5 @@ func _build_placeholder_model() -> void:
     _add_box(visual_root, Vector3(10.5, 0.18, 2.65), wing_color, Vector3(0.0, 0.25, 0.25), "MainWings")
     _add_box(visual_root, Vector3(3.8, 0.14, 1.35), wing_color, Vector3(0.0, 0.72, 2.55), "TailPlane")
     _add_box(visual_root, Vector3(0.2, 1.5, 1.9), fuselage_color.darkened(0.08), Vector3(0.0, 1.12, 2.55), "VerticalFin")
-    _add_box(visual_root, Vector3(0.82, 0.62, 1.75), canopy_color, Vector3(0.0, 1.05, -1.18), "Cockpit")
+    _add_box(visual_root, Vector3(0.82, 0.62, 1.75), canopy_color, Vector3(0.0, 1.05, -1.18), "CockpitCanopy")
     _add_box(visual_root, Vector3(1.0, 0.12, 0.42), Color(0.82, 0.86, 0.9, 1.0), Vector3(0.0, 0.2, -3.72), "NoseTip")

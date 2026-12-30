@@ -6,21 +6,28 @@ const SportsCarScript = preload("res://scripts/vehicles/sports_car.gd")
 const SuperbikeScript = preload("res://scripts/vehicles/superbike.gd")
 const FighterJetScript = preload("res://scripts/vehicles/fighter_jet.gd")
 const TrainingTargetScript = preload("res://scripts/vehicles/training_target.gd")
+const GarageManagerScript = preload("res://scripts/core/garage_manager.gd")
 const HudScene = preload("res://ui/touch_hud.tscn")
 
 var vehicles: Array = []
 var active_vehicle
 var active_vehicle_index: int = 0
 var hud: Variant
+var garage_manager
 var orbit_camera: OrbitCamera
 var _pulse_timer: float = 0.0
 var _guided_key_was_down: bool = false
+var _audio_muted: bool = false
 
 
 func _ready() -> void:
     var camera_node := get_parent().get_node_or_null("OrbitCamera")
     if camera_node is OrbitCamera:
         orbit_camera = camera_node
+
+    garage_manager = GarageManagerScript.new()
+    garage_manager.name = "GarageManager"
+    add_child(garage_manager)
 
     _spawn_vehicles()
     _spawn_training_targets()
@@ -29,6 +36,8 @@ func _ready() -> void:
     get_tree().root.add_child(hud)
     hud.switch_vehicle_requested.connect(switch_next_vehicle)
     hud.guidance_requested.connect(_launch_guided_training_orb)
+    hud.garage_requested.connect(_open_garage)
+    hud.mute_requested.connect(_on_mute_toggled)
 
     if not vehicles.is_empty():
         _activate_vehicle(0)
@@ -40,7 +49,6 @@ func _process(delta: float) -> void:
 
     var next_controls: Dictionary = hud.get_control_state()
     var jet_mode: bool = str(active_vehicle.vehicle_type) == "air_vehicle"
-
     if jet_mode:
         var pitch_input: float = 0.0
         var roll_input: float = 0.0
@@ -90,11 +98,7 @@ func _process(delta: float) -> void:
     _guided_key_was_down = guided_down
 
     if orbit_camera != null:
-        orbit_camera.set_follow_target(
-            active_vehicle,
-            active_vehicle.get_camera_distance(),
-            active_vehicle.get_camera_height()
-        )
+        orbit_camera.set_follow_target(active_vehicle, active_vehicle.get_camera_distance(), active_vehicle.get_camera_height())
     hud.update_telemetry(
         active_vehicle.get_speed_kmh(),
         active_vehicle.get_altitude_m(),
@@ -122,6 +126,8 @@ func _spawn_vehicles() -> void:
         vehicle.position = spec["position"]
         vehicle.name = vehicle_id.capitalize()
         add_child(vehicle)
+        garage_manager.apply_saved(vehicle)
+        vehicle.set_audio_muted(_audio_muted)
         vehicle.set_active(false)
         vehicles.append(vehicle)
 
@@ -146,21 +152,32 @@ func _activate_vehicle(index: int) -> void:
     active_vehicle_index = posmod(index, vehicles.size())
     for vehicle in vehicles:
         vehicle.set_active(false)
+        if vehicle.is_in_group("active_vehicle"):
+            vehicle.remove_from_group("active_vehicle")
     active_vehicle = vehicles[active_vehicle_index]
+    active_vehicle.add_to_group("active_vehicle")
+    active_vehicle.set_audio_muted(_audio_muted)
     active_vehicle.set_active(true)
 
     var jet_mode: bool = str(active_vehicle.vehicle_type) == "air_vehicle"
     hud.set_vehicle_mode(jet_mode)
     if orbit_camera != null:
-        orbit_camera.set_follow_target(
-            active_vehicle,
-            active_vehicle.get_camera_distance(),
-            active_vehicle.get_camera_height()
-        )
+        orbit_camera.set_follow_target(active_vehicle, active_vehicle.get_camera_distance(), active_vehicle.get_camera_height())
 
 
 func switch_next_vehicle() -> void:
     _activate_vehicle(active_vehicle_index + 1)
+
+
+func _open_garage() -> void:
+    if is_instance_valid(active_vehicle):
+        garage_manager.open_for(active_vehicle)
+
+
+func _on_mute_toggled(muted: bool) -> void:
+    _audio_muted = muted
+    for vehicle in vehicles:
+        vehicle.set_audio_muted(muted)
 
 
 func _launch_guided_training_orb() -> void:

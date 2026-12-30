@@ -2,6 +2,8 @@
   "id": "superbike",
   "display_name": "Superbike",
   "category": "ground_vehicle",
+  "model_path": "",
+  "stock_paint_color": "f28b18",
   "mass_kg": 198,
   "engine_power": 17.5,
   "max_speed_kmh": 299,

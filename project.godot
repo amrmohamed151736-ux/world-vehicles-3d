@@ -1,10 +1,10 @@
 ; Engine configuration file.
-; World Vehicles 3D — Phase 2
+; World Vehicles 3D — Phase 3
 config_version=5
 
 [application]
 config/name="World Vehicles 3D"
-config/description="Phase 2 modular 3D vehicle sandbox."
+config/description="Phase 3 open-world vehicle sandbox with garage tuning."
 run/main_scene="res://scenes/main.tscn"
 run/max_fps=60
 config/features=PackedStringArray("4.3", "GL Compatibility")
