@@ -46,6 +46,7 @@ func _build_interface() -> void:
     add_child(shade)
 
     var panel := PanelContainer.new()
+    panel.name = "GaragePanel"
     panel.anchor_left = 0.055
     panel.anchor_top = 0.045
     panel.anchor_right = 0.945
@@ -54,6 +55,7 @@ func _build_interface() -> void:
     add_child(panel)
 
     var margin := MarginContainer.new()
+    margin.name = "GarageMargin"
     margin.add_theme_constant_override("margin_left", 18)
     margin.add_theme_constant_override("margin_right", 18)
     margin.add_theme_constant_override("margin_top", 14)
@@ -61,6 +63,7 @@ func _build_interface() -> void:
     panel.add_child(margin)
 
     var content := VBoxContainer.new()
+    content.name = "GarageContent"
     content.add_theme_constant_override("separation", 10)
     margin.add_child(content)
 
@@ -234,7 +237,7 @@ func _reset_to_stock() -> void:
 func _refresh_interface() -> void:
     if not is_node_ready():
         return
-    var vehicle_label := get_node_or_null("PanelContainer/MarginContainer/VBoxContainer/VehicleName")
+    var vehicle_label := find_child("VehicleName", true, false)
     if vehicle_label is Label:
         vehicle_label.text = "%s  •  %s" % [_vehicle_id.replace("_", " ").to_upper(), "AIR VEHICLE" if _vehicle_type == "air_vehicle" else "GROUND VEHICLE"]
 

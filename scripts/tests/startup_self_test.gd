@@ -92,8 +92,9 @@ func _run_startup_self_test() -> void:
         push_error("SELF_TEST_FAIL: GarageHUD script failed to load or its interface is incomplete.")
         quit(1)
         return
-    if garage_ui.get_node_or_null("PanelContainer/MarginContainer/VBoxContainer/VehicleName") == null:
-        push_error("SELF_TEST_FAIL: GarageHUD interface controls were not created.")
+    var garage_vehicle_label := garage_ui.find_child("VehicleName", true, false)
+    if garage_vehicle_label == null or not garage_vehicle_label is Label:
+        push_error("SELF_TEST_FAIL: GarageHUD VehicleName label was not created.")
         quit(1)
         return
 
