@@ -37,7 +37,9 @@ func _update_zone_visibility() -> void:
     for zone in _zones:
         var zone_root: Node3D = zone["root"]
         var zone_center: Vector3 = zone["center"]
-        zone_root.visible = focus.distance_to(zone_center) <= float(zone["distance"])
+        var horizontal_focus := Vector2(focus.x, focus.z)
+        var horizontal_center := Vector2(zone_center.x, zone_center.z)
+        zone_root.visible = horizontal_focus.distance_to(horizontal_center) <= float(zone["distance"])
 
 
 func _build_world_ground() -> void:
@@ -127,6 +129,7 @@ func _build_airfield_zone() -> void:
         torus.ring_segments = 8
         ring.mesh = torus
         ring.material_override = ring_material
+        ring.rotation.x = deg_to_rad(90.0)
         ring.position = Vector3(42.0 + (float(index % 2) - 0.5) * 8.0, 13.0 + float(index % 3) * 3.5, -42.0 - float(index) * 34.0)
         root.add_child(ring)
     _register_zone("AirfieldExpansionZone", root, Vector3(80.0, 0.0, -115.0), 330.0)
