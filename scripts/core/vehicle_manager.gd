@@ -7,12 +7,11 @@ const SuperbikeScript = preload("res://scripts/vehicles/superbike.gd")
 const FighterJetScript = preload("res://scripts/vehicles/fighter_jet.gd")
 const TrainingTargetScript = preload("res://scripts/vehicles/training_target.gd")
 const GarageManagerScript = preload("res://scripts/core/garage_manager.gd")
-const HudScene = preload("res://ui/touch_hud.tscn")
 
 var vehicles: Array = []
 var active_vehicle
 var active_vehicle_index: int = 0
-var hud: Variant
+var hud: TouchHUD
 var garage_manager
 var orbit_camera: OrbitCamera
 var _pulse_timer: float = 0.0
@@ -25,15 +24,20 @@ func _ready() -> void:
     if camera_node is OrbitCamera:
         orbit_camera = camera_node
 
+    hud = get_node_or_null("../HUDLayer/TouchHUD") as TouchHUD
+    if hud == null:
+        push_error("Startup failed: HUDLayer/TouchHUD is missing from scenes/main.tscn.")
+        set_process(false)
+        set_physics_process(false)
+        return
+
     garage_manager = GarageManagerScript.new()
     garage_manager.name = "GarageManager"
     add_child(garage_manager)
+    garage_manager.bind_canvas_layer(get_node_or_null("../GarageLayer") as CanvasLayer)
 
     _spawn_vehicles()
     _spawn_training_targets()
-
-    hud = HudScene.instantiate()
-    get_tree().root.add_child(hud)
     hud.switch_vehicle_requested.connect(switch_next_vehicle)
     hud.guidance_requested.connect(_launch_guided_training_orb)
     hud.garage_requested.connect(_open_garage)

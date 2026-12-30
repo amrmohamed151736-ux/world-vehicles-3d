@@ -7,6 +7,11 @@ const SAVE_PATH: String = "user://garage_save.json"
 var _save_data: Dictionary = {}
 var _garage_ui: Control
 var _paused_vehicle
+var _garage_layer: CanvasLayer
+
+
+func bind_canvas_layer(layer: CanvasLayer) -> void:
+    _garage_layer = layer
 
 
 func _ready() -> void:
@@ -47,9 +52,16 @@ func open_for(vehicle: Variant) -> void:
     if _paused_vehicle.has_method("set_active"):
         _paused_vehicle.set_active(false)
 
+    if not is_instance_valid(_garage_layer):
+        push_error("GarageLayer is missing; garage overlay was not opened.")
+        _paused_vehicle.set_active(true)
+        _paused_vehicle = null
+        return
+
     _garage_ui = GarageHudScene.instantiate()
+    _garage_ui.name = "GarageHUD"
     _garage_ui.process_mode = Node.PROCESS_MODE_ALWAYS
-    get_tree().root.add_child(_garage_ui)
+    _garage_layer.add_child(_garage_ui)
     _garage_ui.upgrades_changed.connect(_on_upgrades_changed)
     _garage_ui.close_requested.connect(_close_garage)
     _garage_ui.configure(

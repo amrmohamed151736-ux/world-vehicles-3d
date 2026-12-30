@@ -4,9 +4,15 @@ class_name ZoneLoader
 const CULL_INTERVAL: float = 0.4
 var _zones: Array[Dictionary] = []
 var _cull_timer: float = 0.0
+var _grass_texture: ImageTexture
+var _sand_texture: ImageTexture
+var _asphalt_material: ShaderMaterial
 
 
 func _ready() -> void:
+    _grass_texture = _create_procedural_texture(false)
+    _sand_texture = _create_procedural_texture(true)
+    _asphalt_material = _create_asphalt_material()
     _build_world_ground()
     _build_highway_zone()
     _build_airfield_zone()
@@ -50,8 +56,10 @@ func _build_world_ground() -> void:
     ground.mesh = plane
     ground.position = Vector3(0.0, -0.085, 0.0)
     var material := StandardMaterial3D.new()
-    material.albedo_color = Color(0.23, 0.39, 0.23, 1.0)
+    material.albedo_color = Color(0.42, 0.62, 0.36, 1.0)
+    material.albedo_texture = _grass_texture
     material.roughness = 1.0
+    material.uv1_scale = Vector3(76.0, 76.0, 1.0)
     ground.material_override = material
     add_child(ground)
 
@@ -138,8 +146,10 @@ func _build_airfield_zone() -> void:
 func _build_desert_zone() -> void:
     var root := Node3D.new()
     var sand := StandardMaterial3D.new()
-    sand.albedo_color = Color(0.64, 0.46, 0.27, 1.0)
+    sand.albedo_color = Color(0.9, 0.82, 0.67, 1.0)
+    sand.albedo_texture = _sand_texture
     sand.roughness = 1.0
+    sand.uv1_scale = Vector3(18.0, 18.0, 1.0)
     var ground := MeshInstance3D.new()
     var plane := PlaneMesh.new()
     plane.size = Vector2(290.0, 280.0)
@@ -158,14 +168,16 @@ func _build_desert_zone() -> void:
     for index in range(18):
         var dune := MeshInstance3D.new()
         var sphere := SphereMesh.new()
-        sphere.radial_segments = 8
-        sphere.rings = 4
+        sphere.radial_segments = 24
+        sphere.rings = 12
         dune.mesh = sphere
         dune.scale = Vector3(rng.randf_range(12.0, 26.0), rng.randf_range(2.5, 6.5), rng.randf_range(16.0, 30.0))
         dune.position = Vector3(260.0 + rng.randf_range(0.0, 210.0), -0.5, -175.0 + rng.randf_range(0.0, 220.0))
         var dune_material := StandardMaterial3D.new()
         dune_material.albedo_color = dune_colors[index % dune_colors.size()]
+        dune_material.albedo_texture = _sand_texture
         dune_material.roughness = 1.0
+        dune_material.uv1_scale = Vector3(3.0, 3.0, 1.0)
         dune.material_override = dune_material
         root.add_child(dune)
 
@@ -236,6 +248,34 @@ func _build_downtown_zone() -> void:
     _register_zone("DowntownZone", root, Vector3(-340.0, 0.0, 40.0), 300.0)
 
 
+func _create_procedural_texture(sand_surface: bool) -> ImageTexture:
+    var image := Image.create(128, 128, false, Image.FORMAT_RGBA8)
+    for y in range(128):
+        for x in range(128):
+            var noise: float = sin(float(x) * 12.9898 + float(y) * 78.233) * 0.5
+            noise += sin(float(x) * 0.73 - float(y) * 1.19) * 0.25
+            if sand_surface:
+                var ripple: float = sin(float(y) * 0.19 + sin(float(x) * 0.055) * 2.2) * 0.028
+                var grain: float = noise * 0.018
+                image.set_pixel(x, y, Color(0.64 + ripple + grain, 0.47 + ripple * 0.72 + grain, 0.29 + ripple * 0.38 + grain, 1.0))
+            else:
+                var grid: bool = (x % 32 == 0) or (y % 32 == 0)
+                var variation: float = noise * 0.022
+                var base := Color(0.23 + variation, 0.4 + variation, 0.23 + variation, 1.0)
+                if grid:
+                    base = base.darkened(0.12)
+                image.set_pixel(x, y, base)
+    return ImageTexture.create_from_image(image)
+
+
+func _create_asphalt_material() -> ShaderMaterial:
+    var shader := Shader.new()
+    shader.code = "shader_type spatial;\nfloat hash21(vec2 p) { p = fract(p * vec2(127.1, 311.7)); p += dot(p, p + 19.19); return fract(p.x * p.y); }\nvoid fragment() { vec2 p = UV * 42.0; float grain = hash21(floor(p * 4.0)); float lane = (1.0 - smoothstep(0.008, 0.02, abs(UV.x - 0.5))) * (1.0 - step(9.0, mod(UV.y * 72.0, 18.0))); float edge = max(1.0 - smoothstep(0.004, 0.012, abs(UV.x - 0.08)), 1.0 - smoothstep(0.004, 0.012, abs(UV.x - 0.92))); vec3 color = vec3(0.045, 0.052, 0.062) + (grain - 0.5) * 0.028; color = mix(color, vec3(0.88, 0.89, 0.84), lane); color = mix(color, vec3(0.88, 0.66, 0.24), edge * 0.8); ALBEDO = color; ROUGHNESS = 0.96; }"
+    var material := ShaderMaterial.new()
+    material.shader = shader
+    return material
+
+
 func _add_box(parent: Node3D, size: Vector3, color: Color, position: Vector3, node_name: String) -> MeshInstance3D:
     var instance := MeshInstance3D.new()
     instance.name = node_name
@@ -245,7 +285,9 @@ func _add_box(parent: Node3D, size: Vector3, color: Color, position: Vector3, no
     var material := StandardMaterial3D.new()
     material.albedo_color = color
     material.roughness = 0.9
-    instance.material_override = material
+    var lower_name: String = node_name.to_lower()
+    var is_asphalt: bool = (lower_name.contains("road") or lower_name.contains("highway") or lower_name.contains("runway") or lower_name.contains("street")) and not (lower_name.contains("edge") or lower_name.contains("line") or lower_name.contains("stripe"))
+    instance.material_override = _asphalt_material if is_asphalt and _asphalt_material != null else material
     instance.position = position
     parent.add_child(instance)
     return instance

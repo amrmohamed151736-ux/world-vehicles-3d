@@ -44,6 +44,17 @@ jobs:
       - name: Headless main-scene smoke test
         run: godot --headless --path . --quit-after 3
 
+      - name: Touch HUD and CanvasLayer startup self-test
+        shell: bash
+        run: |
+          set -o pipefail
+          LOG_FILE="$(mktemp)"
+          godot --headless --verbose --path . --script res://scripts/tests/startup_self_test.gd 2>&1 | tee "$LOG_FILE"
+          if grep -Eiq 'Parent node is busy setting up children|add_child\(\).*failed|ERROR.*add_child' "$LOG_FILE"; then
+            echo "Startup self-test found a scene-tree add_child error."
+            exit 1
+          fi
+
       - name: Export Android debug APK
         run: |
           mkdir -p build/android

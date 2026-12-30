@@ -250,6 +250,44 @@ func _drive_ground(delta: float, steer: float, throttle: float, brake: float, en
     global_position.y = _ground_height
 
 
+func _add_sphere(parent: Node3D, radius: float, mesh_scale: Vector3, color: Color, local_position: Vector3, node_name: String, roughness: float = 0.42, metallic: float = 0.08) -> MeshInstance3D:
+    var instance := MeshInstance3D.new()
+    instance.name = node_name
+    var sphere := SphereMesh.new()
+    sphere.radius = radius
+    sphere.height = radius * 2.0
+    sphere.radial_segments = 24
+    sphere.rings = 12
+    instance.mesh = sphere
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = roughness
+    material.metallic = metallic
+    instance.material_override = material
+    instance.scale = mesh_scale
+    instance.position = local_position
+    parent.add_child(instance)
+    return instance
+
+
+func _add_emissive_box(parent: Node3D, mesh_size: Vector3, color: Color, local_position: Vector3, node_name: String, energy: float = 3.0) -> MeshInstance3D:
+    var instance := MeshInstance3D.new()
+    instance.name = node_name
+    var box := BoxMesh.new()
+    box.size = mesh_size
+    instance.mesh = box
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    material.emission_enabled = true
+    material.emission = color
+    material.emission_energy_multiplier = energy
+    instance.material_override = material
+    instance.position = local_position
+    parent.add_child(instance)
+    return instance
+
+
 func _add_box(parent: Node3D, mesh_size: Vector3, color: Color, local_position: Vector3, node_name: String) -> MeshInstance3D:
     var instance := MeshInstance3D.new()
     instance.name = node_name
@@ -304,7 +342,14 @@ func _add_safe_flame_particles(parent: Node3D, local_position: Vector3, particle
     var flame_material := StandardMaterial3D.new()
     flame_material.albedo_color = Color(1.0, 0.42, 0.08, 1.0)
     flame_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    flame_material.emission_enabled = true
+    flame_material.emission = Color(1.0, 0.28, 0.045, 1.0)
+    flame_material.emission_energy_multiplier = 4.5
     sphere.material = flame_material
+    particles.scale_amount_min = 0.32
+    particles.scale_amount_max = 0.62
+    particles.initial_velocity_min = 3.0
+    particles.initial_velocity_max = 7.0
     particles.mesh = sphere
     particles.position = local_position
     parent.add_child(particles)
