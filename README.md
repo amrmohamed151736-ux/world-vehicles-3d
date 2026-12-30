@@ -1,48 +1,48 @@
-# World Vehicles 3D — Phase 1
+# World Vehicles 3D — Phase 2
 
-A modular Godot 4.3 project foundation for an Android-first 3D vehicle sandbox.
+A modular Godot 4.3+ 3D vehicle sandbox targeting Android and the GL Compatibility renderer.
 
-## Phase 1 scope
+## Phase 2
 
-- Godot 4.3+ project using the GL Compatibility renderer.
-- Android landscape settings and touch-friendly camera gestures.
-- A lightweight 3D test area with flat terrain, an asphalt road, a runway, sky, and directional lighting.
-- Starter JSON vehicle specifications and a small JSON catalog loader.
-- An Android debug APK export preset and a GitHub Actions build workflow.
-
-This phase intentionally contains no drivable vehicle physics, combat mechanics, or production art assets.
+- Data-driven spawning from JSON definitions in `res://data/vehicles/`.
+- Sports car arcade-sim handling, configurable turbo, and exhaust flame particles.
+- Superbike high-speed handling with dynamic lean and acceleration wheelie.
+- Fighter jet take-off, flight steering, throttle, and afterburner.
+- A pooled fictional training-pulse system with guided energy orbs and simple training targets. These are abstract arcade effects, not realistic weapons.
+- Adaptive touch HUD, vehicle switching, speedometer, altitude, and boost meter.
+- Keyboard controls for desktop testing.
 
 ## Controls
 
-- Touch and drag: orbit the camera.
-- Two-finger pinch: zoom.
-- Desktop: hold the left mouse button and drag to orbit; use the mouse wheel to zoom.
+### Car and superbike
+
+- WASD / Arrow keys: steer and accelerate / brake.
+- Touch: Steer Left, Steer Right, Gas, Brake / Reverse, Turbo.
+- Shift: Turbo.
+- Space: Brake.
+
+### Fighter jet
+
+- W / S: Pitch.
+- A / D: Roll.
+- Space: Throttle.
+- Shift: Afterburner.
+- F: Hold for repeated training pulses.
+- E: Launch one guided training orb.
+- Touch: Pitch, Roll, Throttle, Afterburner, Pulse, Guided Orb.
+
+### Camera and switching
+
+- Drag: orbit the follow camera.
+- Pinch / mouse wheel: zoom.
+- Switch Vehicle: cycle between all three spawned vehicles.
 
 ## Open in Godot
 
-1. Install Godot 4.3 or newer.
-2. Import this repository by selecting `project.godot`.
-3. Run the project (F6/F5 or the Play button).
+Import `project.godot` with Godot 4.3 or newer and run the main scene.
 
 ## Android build
 
-The `Android Debug` preset exports a debug APK. GitHub Actions builds it on every push to `main` and uploads `WorldVehicles-Phase1.apk` as an artifact.
+Every push to `main` runs the Android debug export workflow using `barichello/godot-ci:4.3`. The debug APK is uploaded as the `world-vehicles-3d-android-debug` workflow artifact.
 
-The workflow uses `barichello/godot-ci:4.3`, with the Godot editor, export templates, and Android toolchain supplied by the image. Find the generated APK under **Actions → workflow run → Artifacts**.
-
-## Vehicle data
-
-JSON starter files live in `data/vehicles/`. Use `VehicleCatalog.load_vehicle_data("sports_car")` from GDScript to load a starter definition.
-
-## Project layout
-
-```
-scenes/
-scripts/core/
-scripts/vehicles/
-data/vehicles/
-ui/
-assets/models/
-assets/audio/
-.github/workflows/
-```
+The Android export preset and ETC2/ASTC texture import setting are retained.

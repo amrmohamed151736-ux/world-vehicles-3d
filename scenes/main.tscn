@@ -1,6 +1,7 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/core/orbit_camera.gd" id="1_camera"]
+[ext_resource type="Script" path="res://scripts/core/vehicle_manager.gd" id="2_manager"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
 sky_top_color = Color(0.18, 0.42, 0.72, 1)
@@ -185,3 +186,6 @@ material_override = SubResource("Material_marking")
 
 [node name="OrbitCamera" type="Camera3D" parent="."]
 script = ExtResource("1_camera")
+
+[node name="VehicleManager" type="Node3D" parent="."]
+script = ExtResource("2_manager")
