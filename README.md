@@ -25,7 +25,7 @@ A modular Godot 4.3+ vehicle sandbox for Android using the GL Compatibility rend
 - Driving and flight controls process each `InputEventScreenTouch` index independently, allowing simultaneous steering, throttle and boost input.
 - The chase camera snaps behind the selected vehicle and then follows smoothly; ground steering has a stronger low-speed response, and jet afterburner flames respond immediately to boost input.
 - Procedural vehicle meshes, bright boost exhaust, runtime grass/sand textures, asphalt lane markings, warm sunset lighting, fog and mobile-safe anti-aliasing improve the Android presentation.
-- CI runs a headless startup self-test for the visible HUD buttons, all three vehicles, the Garage overlay and scene-tree child-add errors before exporting the APK.
+- CI runs a headless startup self-test for visible HUD buttons, simultaneous three-finger GAS/STEER/TURBO input with independent releases, the loaded Garage HUD script and controls, all three vehicles, and scene-tree/script errors before exporting the APK.
 
 ## Drop-in GLB models
 
