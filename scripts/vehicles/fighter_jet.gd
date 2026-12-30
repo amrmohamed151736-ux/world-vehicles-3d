@@ -57,7 +57,7 @@ func _physics_process(delta: float) -> void:
         global_position.y = _ground_height
         if velocity.y < 0.0:
             velocity.y = 0.0
-    afterburner_particles.emitting = boost_on and throttle_level > 0.2
+    afterburner_particles.emitting = boost_on
     if _guided_cooldown > 0.0:
         _guided_cooldown = maxf(0.0, _guided_cooldown - delta)
 

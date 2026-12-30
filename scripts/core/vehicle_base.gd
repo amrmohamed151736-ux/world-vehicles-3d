@@ -242,8 +242,9 @@ func _drive_ground(delta: float, steer: float, throttle: float, brake: float, en
     _signed_speed_mps = clampf(_signed_speed_mps, -reverse_limit, max_speed_mps)
     var speed_ratio: float = clampf(absf(_signed_speed_mps) / 9.0, 0.12, 1.0)
     var traction: float = clampf(grip, 0.35, 1.5)
-    var steering_rate: float = lerpf(1.7, 0.78, speed_ratio) * traction
-    rotate_y(-steer * steering_rate * speed_ratio * delta)
+    var steering_rate: float = lerpf(2.2, 1.02, speed_ratio)
+    var steering_response: float = lerpf(0.32, 1.0, speed_ratio)
+    rotate_y(-steer * steering_rate * steering_response * traction * delta)
     velocity = -global_basis.z * _signed_speed_mps
     velocity.y = 0.0
     move_and_slide()
