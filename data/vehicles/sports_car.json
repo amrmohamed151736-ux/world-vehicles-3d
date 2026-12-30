@@ -1,0 +1,21 @@
+{
+  "id": "sports_car",
+  "display_name": "Sports Car",
+  "category": "ground_vehicle",
+  "mass_kg": 1480,
+  "performance": {
+    "top_speed_kmh": 320,
+    "acceleration_0_100_s": 3.4
+  },
+  "turbo_boost": {
+    "enabled": true,
+    "duration_s": 4.0,
+    "cooldown_s": 8.0,
+    "power_multiplier": 1.25
+  },
+  "exhaust_offset": {
+    "x": -0.72,
+    "y": 0.38,
+    "z": -2.1
+  }
+}

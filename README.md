@@ -5,7 +5,7 @@ A modular Godot 4.3 project foundation for an Android-first 3D vehicle sandbox.
 ## Phase 1 scope
 
 - Godot 4.3+ project using the GL Compatibility renderer.
-- Android landscape project settings and touch-friendly camera gestures.
+- Android landscape settings and touch-friendly camera gestures.
 - A lightweight 3D test area with flat terrain, an asphalt road, a runway, sky, and directional lighting.
 - Starter JSON vehicle specifications and a small JSON catalog loader.
 - An Android debug APK export preset and a GitHub Actions build workflow.
@@ -26,9 +26,9 @@ This phase intentionally contains no drivable vehicle physics, combat mechanics,
 
 ## Android build
 
-The `Android` preset is configured for a debug APK. The GitHub Actions workflow builds it on every push to `main` and uploads `WorldVehicles-Phase1.apk` as an artifact.
+The `Android Debug` preset exports a debug APK. GitHub Actions builds it on every push to `main` and uploads `WorldVehicles-Phase1.apk` as an artifact.
 
-The CI workflow uses the `barichello/godot-ci:4.3` image, which supplies the Godot 4.3 editor, export templates, and Android build tooling. A successful workflow run exposes the APK under **Actions → workflow run → Artifacts**.
+The workflow uses `barichello/godot-ci:4.3`, with the Godot editor, export templates, and Android toolchain supplied by the image. Find the generated APK under **Actions → workflow run → Artifacts**.
 
 ## Vehicle data
 

@@ -1,0 +1,14 @@
+{
+  "id": "superbike",
+  "display_name": "Superbike",
+  "category": "ground_vehicle",
+  "mass_kg": 198,
+  "performance": {
+    "top_speed_kmh": 299,
+    "acceleration_0_100_s": 3.1
+  },
+  "handling": {
+    "steering_response": 0.82,
+    "stability_assist": 0.35
+  }
+}

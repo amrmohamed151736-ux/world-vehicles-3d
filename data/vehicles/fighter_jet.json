@@ -1,0 +1,15 @@
+{
+  "id": "fighter_jet",
+  "display_name": "Fighter Jet",
+  "category": "air_vehicle",
+  "mass_kg": 12800,
+  "flight": {
+    "top_speed_kmh": 2100,
+    "service_ceiling_m": 15000,
+    "max_g": 7.0
+  },
+  "systems": {
+    "flight_controls": "reserved_for_future_phase",
+    "combat_systems": "not_implemented"
+  }
+}
