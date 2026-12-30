@@ -50,7 +50,7 @@ jobs:
           set -o pipefail
           LOG_FILE="$(mktemp)"
           godot --headless --verbose --path . --script res://scripts/tests/startup_self_test.gd 2>&1 | tee "$LOG_FILE"
-          if grep -Eiq 'Parent node is busy setting up children|add_child\(\).*failed|ERROR.*add_child' "$LOG_FILE"; then
+          if grep -Eiq 'Parent node is busy setting up children|add_child\(\).*failed|ERROR.*add_child|SCRIPT ERROR:|Parse Error:|Failed to load script' "$LOG_FILE"; then
             echo "Startup self-test found a scene-tree add_child error."
             exit 1
           fi

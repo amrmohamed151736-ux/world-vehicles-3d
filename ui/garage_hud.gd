@@ -202,7 +202,7 @@ func _add_stat_row(parent: VBoxContainer, title: String, key: String) -> void:
 
     var value := Label.new()
     value.custom_minimum_size = Vector2(44, 24)
-    value.horizontal_alignment = HORIZONTAL_ALIGNMENT_END
+    value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     value.add_theme_font_size_override("font_size", 12)
     row.add_child(value)
     _stat_labels[key] = value

@@ -39,6 +39,13 @@ func get_visible_control_button_count() -> int:
             count += 1
     return count
 
+
+func get_action_button_center(action: String) -> Vector2:
+    var buttons: Array = _action_button_map.get(action, [])
+    if buttons.is_empty() or not is_instance_valid(buttons[0]):
+        return Vector2(-1.0, -1.0)
+    return (buttons[0] as Button).get_global_rect().get_center()
+
 func set_vehicle_mode(jet_mode: bool) -> void:
     if _is_jet_mode == jet_mode and _left_grid != null:
         return
