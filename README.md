@@ -23,7 +23,7 @@ A modular Godot 4.3+ vehicle sandbox for Android using the GL Compatibility rend
 
 - The touch HUD is embedded in the main scene on `HUDLayer` (CanvasLayer 10); the Garage overlay uses `GarageLayer` (CanvasLayer 20).
 - Driving and flight controls process each `InputEventScreenTouch` index independently, allowing simultaneous steering, throttle and boost input.
-- The chase camera snaps behind the selected vehicle and then follows smoothly.
+- The chase camera snaps behind the selected vehicle and then follows smoothly; ground steering has a stronger low-speed response, and jet afterburner flames respond immediately to boost input.
 - Procedural vehicle meshes, bright boost exhaust, runtime grass/sand textures, asphalt lane markings, warm sunset lighting, fog and mobile-safe anti-aliasing improve the Android presentation.
 - CI runs a headless startup self-test for the visible HUD buttons, all three vehicles, the Garage overlay and scene-tree child-add errors before exporting the APK.
 
