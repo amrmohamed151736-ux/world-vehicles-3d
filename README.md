@@ -19,6 +19,14 @@ A modular Godot 4.3+ vehicle sandbox for Android using the GL Compatibility rend
 - **SWITCH** cycles the active vehicle.
 - Desktop controls from Phase 2 remain: WASD / arrows, Space, Shift, F and E for the training controls.
 
+## Android HUD and visual hotfix
+
+- The touch HUD is embedded in the main scene on `HUDLayer` (CanvasLayer 10); the Garage overlay uses `GarageLayer` (CanvasLayer 20).
+- Driving and flight controls process each `InputEventScreenTouch` index independently, allowing simultaneous steering, throttle and boost input.
+- The chase camera snaps behind the selected vehicle and then follows smoothly.
+- Procedural vehicle meshes, bright boost exhaust, runtime grass/sand textures, asphalt lane markings, warm sunset lighting, fog and mobile-safe anti-aliasing improve the Android presentation.
+- CI runs a headless startup self-test for the visible HUD buttons, all three vehicles, the Garage overlay and scene-tree child-add errors before exporting the APK.
+
 ## Drop-in GLB models
 
 Place imported GLB files under `res://assets/models/`, then set a vehicle definition's `model_path`, for example:
