@@ -6,7 +6,7 @@ var _zones: Array[Dictionary] = []
 var _cull_timer: float = 0.0
 var _grass_texture: ImageTexture
 var _sand_texture: ImageTexture
-var _asphalt_material: ShaderMaterial
+var _asphalt_material: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -268,12 +268,24 @@ func _create_procedural_texture(sand_surface: bool) -> ImageTexture:
     return ImageTexture.create_from_image(image)
 
 
-func _create_asphalt_material() -> ShaderMaterial:
-    var shader := Shader.new()
-    shader.code = "shader_type spatial;\nfloat hash21(vec2 p) { p = fract(p * vec2(127.1, 311.7)); p += dot(p, p + 19.19); return fract(p.x * p.y); }\nvoid fragment() { vec2 p = UV * 42.0; float grain = hash21(floor(p * 4.0)); float lane = (1.0 - smoothstep(0.008, 0.02, abs(UV.x - 0.5))) * (1.0 - step(9.0, mod(UV.y * 72.0, 18.0))); float edge = max(1.0 - smoothstep(0.004, 0.012, abs(UV.x - 0.08)), 1.0 - smoothstep(0.004, 0.012, abs(UV.x - 0.92))); vec3 color = vec3(0.045, 0.052, 0.062) + (grain - 0.5) * 0.028; color = mix(color, vec3(0.88, 0.89, 0.84), lane); color = mix(color, vec3(0.88, 0.66, 0.24), edge * 0.8); ALBEDO = color; ROUGHNESS = 0.96; }"
-    var material := ShaderMaterial.new()
-    material.shader = shader
+func _create_asphalt_material() -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(0.055, 0.065, 0.078, 1.0)
+    material.albedo_texture = _create_asphalt_texture()
+    material.roughness = 0.96
+    material.uv1_scale = Vector3(14.0, 190.0, 1.0)
     return material
+
+
+func _create_asphalt_texture() -> ImageTexture:
+    var image := Image.create(128, 128, false, Image.FORMAT_RGBA8)
+    for y in range(128):
+        for x in range(128):
+            var grain: float = sin(float(x) * 12.9898 + float(y) * 78.233) * 0.5
+            grain += sin(float(x) * 0.73 - float(y) * 1.19) * 0.25
+            var base := Color(0.12 + grain * 0.018, 0.13 + grain * 0.018, 0.15 + grain * 0.018, 1.0)
+            image.set_pixel(x, y, base)
+    return ImageTexture.create_from_image(image)
 
 
 func _add_box(parent: Node3D, size: Vector3, color: Color, position: Vector3, node_name: String) -> MeshInstance3D:

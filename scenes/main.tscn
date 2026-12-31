@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/core/orbit_camera.gd" id="1_camera"]
 [ext_resource type="Script" path="res://scripts/core/vehicle_manager.gd" id="2_manager"]
@@ -21,20 +21,19 @@ sky = SubResource("Sky_world")
 ambient_light_source = 3
 ambient_light_color = Color(0.78, 0.61, 0.48, 1)
 ambient_light_energy = 0.78
-fog_enabled = true
-fog_light_color = Color(0.78, 0.5, 0.34, 1)
-fog_density = 0.0012
-fog_sun_scatter = 0.12
+fog_enabled = false
+glow_enabled = false
+adjustment_enabled = false
+ssao_enabled = false
+ssr_enabled = false
 tonemap_mode = 2
 
 [sub_resource type="PlaneMesh" id="Plane_ground"]
 size = Vector2(240, 240)
 
-[sub_resource type="Shader" id="GroundShader"]
-code = "shader_type spatial;\nfloat hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }\nvoid fragment() { vec2 p = UV * 150.0; float n = hash21(floor(p * 2.0)); float fine = hash21(floor(p * 12.0)); float grid_x = min(fract(p.x / 2.0), 1.0 - fract(p.x / 2.0)); float grid_y = min(fract(p.y / 2.0), 1.0 - fract(p.y / 2.0)); float grid = 1.0 - smoothstep(0.008, 0.035, min(grid_x, grid_y)); vec3 grass = vec3(0.105, 0.235, 0.12) + (n - 0.5) * 0.055 + (fine - 0.5) * 0.018; ALBEDO = mix(grass, grass * 0.82, grid * 0.18); ROUGHNESS = 1.0; }"
-
-[sub_resource type="ShaderMaterial" id="Material_ground"]
-shader = SubResource("GroundShader")
+[sub_resource type="StandardMaterial3D" id="Material_ground"]
+albedo_color = Color(0.25, 0.39, 0.25, 1)
+roughness = 1.0
 
 [sub_resource type="BoxMesh" id="Mesh_road"]
 size = Vector3(14, 0.2, 190)
@@ -54,11 +53,9 @@ size = Vector3(0.45, 0.03, 132)
 [sub_resource type="BoxMesh" id="Mesh_runway_dash"]
 size = Vector3(0.35, 0.03, 6)
 
-[sub_resource type="Shader" id="AsphaltShader"]
-code = "shader_type spatial;\nfloat hash21(vec2 p) { p = fract(p * vec2(127.1, 311.7)); p += dot(p, p + 19.19); return fract(p.x * p.y); }\nvoid fragment() { vec2 p = UV * vec2(14.0, 190.0); float grain = hash21(floor(p * 4.0)); float dash = 1.0 - step(8.0, mod(UV.y * 190.0, 18.0)); float center_line = (1.0 - smoothstep(0.006, 0.016, abs(UV.x - 0.5))) * dash; float edge_left = 1.0 - smoothstep(0.004, 0.012, abs(UV.x - 0.055)); float edge_right = 1.0 - smoothstep(0.004, 0.012, abs(UV.x - 0.945)); vec3 asphalt = vec3(0.045, 0.054, 0.066) + (grain - 0.5) * 0.028; asphalt = mix(asphalt, vec3(0.88, 0.88, 0.81), center_line * 0.96); asphalt = mix(asphalt, vec3(0.88, 0.68, 0.25), max(edge_left, edge_right) * 0.85); ALBEDO = asphalt; ROUGHNESS = 0.94; }"
-
-[sub_resource type="ShaderMaterial" id="Material_asphalt"]
-shader = SubResource("AsphaltShader")
+[sub_resource type="StandardMaterial3D" id="Material_asphalt"]
+albedo_color = Color(0.055, 0.065, 0.078, 1)
+roughness = 0.96
 
 [sub_resource type="StandardMaterial3D" id="Material_runway"]
 albedo_color = Color(0.16, 0.17, 0.18, 1)
@@ -196,6 +193,10 @@ mesh = SubResource("Mesh_runway_dash")
 material_override = SubResource("Material_marking")
 
 [node name="OrbitCamera" type="Camera3D" parent="."]
+position = Vector3(0, 3.2, 10.0)
+current = true
+near = 0.2
+far = 1500.0
 script = ExtResource("1_camera")
 
 [node name="OpenWorld" parent="." instance=ExtResource("3_world")]
