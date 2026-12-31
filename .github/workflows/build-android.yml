@@ -74,8 +74,21 @@ jobs:
             fi
           fi
 
+      - name: Restore Godot imported-resource cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vehicle_sample/.godot/imported
+          key: godot-import-${{ runner.os }}-${{ env.VEHICLE_SAMPLE_COMMIT }}
+          restore-keys: |
+            godot-import-${{ runner.os }}-
+
       - name: Import and validate upstream Godot project
-        run: godot --headless --path "$GODOT_PROJECT_DIR" --import
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Starting bounded Godot resource import (300-second limit)..."
+          timeout 300s godot --headless --verbose --path "$GODOT_PROJECT_DIR" --import --quit
+          echo "Godot resource import completed."
 
       - name: Headless main-scene boot smoke test
         run: godot --headless --path "$GODOT_PROJECT_DIR" --quit-after 5

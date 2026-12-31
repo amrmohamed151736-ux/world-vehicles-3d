@@ -110,6 +110,25 @@ for line in lines:
     if not skip_editor_plugins:
         filtered.append(line)
 text = "".join(filtered)
+
+# Disable Debug Draw 3D background update checks during deterministic CI imports.
+if "[debug_draw_3d]" in text:
+    section_lines = text.splitlines(keepends=True)
+    result = []
+    in_debug_draw_section = False
+    for line in section_lines:
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            in_debug_draw_section = stripped == "[debug_draw_3d]"
+            if in_debug_draw_section:
+                result.append(line)
+                result.append("update_check_enabled=false\\n")
+                continue
+        if not in_debug_draw_section:
+            result.append(line)
+    text = "".join(result)
+else:
+    text = text.rstrip() + "\\n\\n[debug_draw_3d]\\nupdate_check_enabled=false\\n"
 path.write_text(text, encoding="utf-8")
 
 scene_path = root / "world.tscn"
