@@ -93,6 +93,15 @@ if match:
     text = text[:match.start()] + rendering
 else:
     text = text.rstrip() + "\n\n" + rendering
+# Headless import/export must not initialize editor-only plugin UI. In particular,
+# zylann.hterrain registers editor inspectors and SVG tool icons that can crash
+# the headless shader/import path in the CI container. Runtime scripts/resources
+# remain enabled; only the editor plugin registration is removed.
+text = re.sub(
+    r"(?ms)^\\[editor_plugins\\]\\s*.*?(?=^\\[|\\Z)",
+    "",
+    text,
+)
 path.write_text(text, encoding="utf-8")
 
 scene_path = root / "world.tscn"

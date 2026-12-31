@@ -75,7 +75,7 @@ jobs:
           fi
 
       - name: Import and validate upstream Godot project
-        run: godot --headless --editor --path "$GODOT_PROJECT_DIR" --quit
+        run: godot --headless --path "$GODOT_PROJECT_DIR" --import
 
       - name: Headless main-scene boot smoke test
         run: godot --headless --path "$GODOT_PROJECT_DIR" --quit-after 5
