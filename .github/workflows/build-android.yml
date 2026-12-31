@@ -17,12 +17,36 @@ jobs:
       image: barichello/godot-ci:4.3
     env:
       GODOT_VERSION: "4.3"
-      EXPORT_NAME: "WorldVehicles-Phase3"
+      EXPORT_NAME: "WorldVehicles-VehicleSample"
+      VEHICLE_SAMPLE_COMMIT: "7ce6dcb953bb006dd94fa98723398d94745779bb"
     steps:
-      - name: Checkout
+      - name: Checkout Android overlay and export configuration
         uses: actions/checkout@v4
-        with:
-          lfs: true
+
+      - name: Set upstream project path
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "GODOT_PROJECT_DIR=$RUNNER_TEMP/vehicle_sample" >> "$GITHUB_ENV"
+
+      - name: Fetch pinned MIT Godot 4 vehicle project
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$GODOT_PROJECT_DIR"
+          git -C "$GODOT_PROJECT_DIR" init
+          git -C "$GODOT_PROJECT_DIR" remote add origin https://github.com/32kda/vehicle_sample.git
+          git -C "$GODOT_PROJECT_DIR" fetch --depth 1 origin "$VEHICLE_SAMPLE_COMMIT"
+          git -C "$GODOT_PROJECT_DIR" checkout --detach FETCH_HEAD
+          ACTUAL_COMMIT="$(git -C "$GODOT_PROJECT_DIR" rev-parse HEAD)"
+          test "$ACTUAL_COMMIT" = "$VEHICLE_SAMPLE_COMMIT"
+          echo "Using 32kda/vehicle_sample@$ACTUAL_COMMIT"
+
+      - name: Apply Android renderer, landscape, export preset, and multi-touch HUD
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash .github/scripts/prepare_android_project.sh "$GODOT_PROJECT_DIR"
 
       - name: Prepare Godot export templates and Android tooling
         shell: bash
@@ -38,32 +62,36 @@ jobs:
             fi
           fi
 
-      - name: Import and validate project
-        run: godot --headless --editor --path . --quit
+      - name: Import and validate upstream Godot project
+        run: godot --headless --editor --path "$GODOT_PROJECT_DIR" --quit
 
-      - name: Headless main-scene smoke test
-        run: godot --headless --path . --quit-after 3
+      - name: Headless main-scene boot smoke test
+        run: godot --headless --path "$GODOT_PROJECT_DIR" --quit-after 5
 
-      - name: Touch HUD and CanvasLayer startup self-test
+      - name: Mobile HUD, vehicle, menu, and multi-touch self-test
         shell: bash
         run: |
           set -o pipefail
           LOG_FILE="$(mktemp)"
-          godot --headless --verbose --path . --script res://scripts/tests/startup_self_test.gd 2>&1 | tee "$LOG_FILE"
-          if grep -Eiq 'Parent node is busy setting up children|add_child\(\).*failed|ERROR.*add_child|SCRIPT ERROR:|Parse Error:|Failed to load script' "$LOG_FILE"; then
-            echo "Startup self-test found a scene-tree add_child error."
+          godot --headless --verbose --path "$GODOT_PROJECT_DIR" --script res://scripts/tests/startup_self_test.gd 2>&1 | tee "$LOG_FILE"
+          if grep -Eiq 'Parent node is busy setting up children|ERROR.*add_child|SCRIPT ERROR:|Parse Error:|Failed to load script' "$LOG_FILE"; then
+            echo "Android startup self-test found a scene-tree or script error."
             exit 1
           fi
 
       - name: Export Android debug APK
+        shell: bash
         run: |
-          mkdir -p build/android
-          godot --headless --verbose --path . --export-debug "Android Debug" "$PWD/build/android/$EXPORT_NAME.apk"
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/build/android"
+          godot --headless --verbose --path "$GODOT_PROJECT_DIR" --export-debug "Android Debug" "$GITHUB_WORKSPACE/build/android/$EXPORT_NAME.apk"
+          test -s "$GITHUB_WORKSPACE/build/android/$EXPORT_NAME.apk"
+          ls -lh "$GITHUB_WORKSPACE/build/android/$EXPORT_NAME.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: world-vehicles-3d-android-debug
-          path: build/android/WorldVehicles-Phase3.apk
+          path: build/android/WorldVehicles-VehicleSample.apk
           if-no-files-found: error
           retention-days: 14

@@ -1,44 +1,39 @@
-# World Vehicles 3D — Phase 3
+# World Vehicles 3D
 
-A modular Godot 4.3+ vehicle sandbox for Android using the GL Compatibility renderer, with a 60 FPS target.
+A Godot 4 3D vehicle sandbox for Android, built on the real open-source vehicle game [32kda/vehicle_sample](https://github.com/32kda/vehicle_sample).
 
-## Phase 3 features
+The project uses the upstream game's actual 3D world and track, terrain, vehicle models and VehicleBody3D physics, chase camera, menu, HUD, and effects. It is not the former primitive-box prototype.
 
-- Expanded world zones: connected asphalt highway loop, feeder roads, guardrails and speed signs; extended airfield with hangars and aerial rings; desert/off-road terrain with gentle dunes, ramps and low-poly mountains; and a downtown block with batched low-poly buildings.
-- Distance-based zone visibility updated at a low frequency to reduce mid-range mobile rendering load.
-- Universal Garage overlay for all vehicles. Engine, turbo/afterburner and grip/agility upgrades apply live, paint swatches update vehicle materials, and tuning is saved to `user://garage_save.json`.
-- Reset-to-stock control and live Speed / Acceleration / Turbo / Handling previews.
-- Optional procedural engine tone generated at runtime with a boost cue. The audio component disables itself on headless/dedicated-server runs and the HUD provides a mute toggle.
-- Optional `model_path` in any vehicle JSON. A valid `.glb` PackedScene is attached automatically; missing or empty paths use the procedural placeholder model.
+## Upstream base and license
 
-## Controls
+- Upstream: https://github.com/32kda/vehicle_sample
+- Pinned upstream commit: 7ce6dcb953bb006dd94fa98723398d94745779bb
+- License: MIT
+- Copyright: (c) 2023 Edward Beeching
+- Full upstream MIT notice: licenses/vehicle_sample-MIT.txt
 
-- Use the existing driving and flight touch controls.
-- Tap **GARAGE** to pause the current vehicle and tune it; **CLOSE** resumes it.
-- Tap **SOUND ON / MUTED** to toggle procedural audio.
-- **SWITCH** cycles the active vehicle.
-- Desktop controls from Phase 2 remain: WASD / arrows, Space, Shift, F and E for the training controls.
+The Android workflow fetches this exact upstream commit when building, then applies the mobile configuration and touch HUD from this repository. This keeps the upstream project's large art and terrain assets out of this repository while making builds reproducible. The former prototype is preserved on the old-prototype branch.
 
-## Android HUD and visual hotfix
+The upstream project's README notes that some art assets were sourced from third-party free-asset sites; those assets may be subject to their respective authors' terms in addition to the project's MIT code license.
 
-- The touch HUD is embedded in the main scene on `HUDLayer` (CanvasLayer 10); the Garage overlay uses `GarageLayer` (CanvasLayer 20).
-- Driving and flight controls process each `InputEventScreenTouch` index independently, allowing simultaneous steering, throttle and boost input.
-- The chase camera snaps behind the selected vehicle and then follows smoothly; ground steering has a stronger low-speed response, and jet afterburner flames respond immediately to boost input.
-- Procedural vehicle meshes, bright boost exhaust, runtime grass/sand textures, asphalt lane markings, warm sunset lighting, fog and mobile-safe anti-aliasing improve the Android presentation.
-- CI runs a headless startup self-test for visible HUD buttons, simultaneous three-finger GAS/STEER/TURBO input with independent releases, the loaded Garage HUD script, named interface controls, all three vehicles, and scene-tree/script errors before exporting the APK.
+## Android controls
 
-## Drop-in GLB models
+The build configures landscape orientation and Godot's GL Compatibility renderer.
 
-Place imported GLB files under `res://assets/models/`, then set a vehicle definition's `model_path`, for example:
+- **LEFT / RIGHT** — steer.
+- **GAS** — accelerate.
+- **BRAKE / REV** — brake while moving; reverse when nearly stationary.
+- **TURBO / HANDBRAKE** — tap for turbo; hold to engage the handbrake.
+- **RESET** — restart the level.
+- **MENU** — pause or resume.
+- **CAM** — cycle the chase-camera distance.
 
-```json
-"model_path": "res://assets/models/sports_car.glb"
-```
+The HUD is a scene-instanced CanvasLayer. Each InputEventScreenTouch index is tracked independently so steering, throttle, and turbo can be held at the same time. It does not add nodes to SceneTree.root during _ready().
 
-Leave `model_path` empty to keep the built-in low-poly placeholder. No model files are required for the project to run.
+The original keyboard controls remain: W/S/A/D, SPACE, and ESC. R resets, C changes the camera distance, Shift activates turbo, and Ctrl engages the handbrake.
 
 ## Android CI
 
-Every push to `main` imports and validates the project, launches a short headless main-scene smoke test, exports an Android Debug APK with `barichello/godot-ci:4.3`, and uploads the APK as the `world-vehicles-3d-android-debug` artifact.
+Every push to main runs the Godot 4.3 import/validation step, a headless main-scene boot test, a mobile HUD and three-finger input self-test, and an Android Debug APK export. A successful run uploads the world-vehicles-3d-android-debug artifact.
 
-The Android export preset, ETC2/ASTC texture import and GL Compatibility renderer are retained.
+The APK uses the Android Debug export preset and supports ARMv7 and ARM64.
