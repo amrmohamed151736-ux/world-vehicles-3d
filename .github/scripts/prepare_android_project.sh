@@ -144,51 +144,122 @@ for line in project_lines:
 text = "".join(cleaned)
 path.write_text(text, encoding="utf-8")
 
-# DebugDraw3D is optional visualization only. Remove its calls from runtime
-# scripts rather than leaving unresolved global-class references after deleting
-# the add-on. Keep the existing debug_draw properties for scene compatibility.
-debug_call_replacements = {
-    "vehicles/CarController.gd": [
-        ("""\t\tif debug_draw:
-\t\t\tfor my_point in prev_points_buf:
-\t\t\t\tif my_point != null:
-\t\t\t\t\tDebugDraw3D.draw_sphere(my_point,0.4,Color.DARK_GREEN)\t
-""", ""),
-        ("""\t\tif debug_draw:
-\t\t\tDebugDraw3D.draw_sphere(target_point, 0.5, Color.RED)
-""", ""),
-        ("""\t\t\tif debug_draw:
-\t\t\t\tDebugDraw3D.draw_line_hit(from,global_target,pos,true,0.5,Color.GREEN,Color.RED)
-""", ""),
-        ("""\t\t\tif debug_draw:
-\t\t\t\tDebugDraw3D.draw_line(from, global_target, Color.GREEN)
-""", ""),
-    ],
-    "vehicles/AICar.gd": [
-        ("""\t\tif debug_draw:
-\t\t\tDebugDraw3D.draw_arrow_line(from, to_look, Color.CRIMSON, 0.3)
-""", ""),
-    ],
-    "weapons/x_missle.gd": [
-        ("""\tif debug_draw:
-\t\tDebugDraw3D.draw_sphere(from, 0.3, Color.GREEN)
-""", ""),
-        ("""\tif debug_draw:
-\t\tDebugDraw3D.draw_arrow_line(from, from + (to_target.normalized() * dist_from_launcher * TARGET_POINT_COEF), arrow_color, 0.4, true)
-""", ""),
-    ],
-}
-for relative_path, replacements in debug_call_replacements.items():
-    script_path = root / relative_path
-    source = script_path.read_text(encoding="utf-8")
-    for old, new in replacements:
-        if old not in source:
-            raise SystemExit(f"Expected DebugDraw3D block missing in {relative_path}")
-        source = source.replace(old, new, 1)
-    if "DebugDraw3D" in source:
-        raise SystemExit(f"Unremoved DebugDraw3D reference in {relative_path}")
-    script_path.write_text(source, encoding="utf-8")
+# Remove every DebugDraw3D reference from every GDScript file in the pinned
+# upstream project, not just a hand-maintained list of known vehicle scripts.
+# Debug drawing is non-essential visualization and must not be a runtime
+# dependency when its add-on has been removed.
+def remove_debug_draw_from_script(script_path: Path) -> int:
+    source_lines = script_path.read_text(encoding="utf-8").splitlines(keepends=True)
+    output = []
+    removed = 0
+    index = 0
 
+    while index < len(source_lines):
+        line = source_lines[index]
+        logical = line.rstrip("\r\n")
+
+        # Remove a complete debug_draw guard, including nested loops/conditions,
+        # so deleting its draw call cannot leave an empty GDScript block.
+        guard = re.match(r"^([ \t]*)if\s+debug_draw\s*:\s*(?:#.*)?$", logical)
+        if guard:
+            guard_indent = len(guard.group(1))
+            removed += 1
+            index += 1
+            while index < len(source_lines):
+                candidate = source_lines[index]
+                stripped = candidate.strip()
+                if not stripped:
+                    index += 1
+                    continue
+                candidate_indent = len(candidate) - len(candidate.lstrip(" \t"))
+                if candidate_indent <= guard_indent:
+                    break
+                if "DebugDraw3D" in candidate:
+                    removed += candidate.count("DebugDraw3D")
+                index += 1
+            continue
+
+        # Remove commented or active references. If a call spans multiple lines,
+        # consume its remaining argument lines using balanced parentheses.
+        if "DebugDraw3D" in line:
+            removed += line.count("DebugDraw3D")
+            code = line.split("#", 1)[0]
+            position = code.find("DebugDraw3D")
+            depth = code[position:].count("(") - code[position:].count(")")
+            index += 1
+            while depth > 0 and index < len(source_lines):
+                continuation = source_lines[index].split("#", 1)[0]
+                depth += continuation.count("(") - continuation.count(")")
+                index += 1
+            continue
+
+        output.append(line)
+        index += 1
+
+    # Removing an optional draw call can expose empty surrounding control-flow
+    # blocks. Prune empty if/elif/else/for/while blocks; preserve empty functions
+    # as valid GDScript by inserting pass.
+    changed = True
+    while changed:
+        changed = False
+        for position in range(len(output) - 1, -1, -1):
+            logical = output[position].rstrip("\r\n")
+            control = re.match(
+                r"^([ \t]*)(?:if|elif|else|for|while)\b.*:\s*(?:#.*)?$",
+                logical,
+            )
+            function = re.match(r"^([ \t]*)(?:static\s+)?func\b.*:\s*(?:#.*)?$", logical)
+            header = control or function
+            if not header:
+                continue
+            header_indent = len(header.group(1))
+            next_code = position + 1
+            while next_code < len(output):
+                candidate = output[next_code]
+                stripped = candidate.strip()
+                if not stripped or stripped.startswith("#"):
+                    next_code += 1
+                    continue
+                break
+            has_body = False
+            if next_code < len(output):
+                candidate = output[next_code]
+                candidate_indent = len(candidate) - len(candidate.lstrip(" \t"))
+                has_body = candidate_indent > header_indent
+            if has_body:
+                continue
+            if control:
+                del output[position]
+            else:
+                newline = "\r\n" if output[position].endswith("\r\n") else "\n"
+                output.insert(position + 1, header.group(1) + "\tpass" + newline)
+            changed = True
+            break
+
+    cleaned = "".join(output)
+    script_path.write_text(cleaned, encoding="utf-8")
+    if "DebugDraw3D" in cleaned:
+        raise SystemExit(f"Unremoved DebugDraw3D reference in {script_path.relative_to(root)}")
+    return removed
+
+removed_references = 0
+scanned_scripts = 0
+for script_path in sorted(root.rglob("*.gd")):
+    if not script_path.is_file():
+        continue
+    scanned_scripts += 1
+    removed_references += remove_debug_draw_from_script(script_path)
+
+# Final repository-wide assertion: no .gd file may retain the removed global.
+remaining = [
+    str(script_path.relative_to(root))
+    for script_path in root.rglob("*.gd")
+    if script_path.is_file()
+    and "DebugDraw3D" in script_path.read_text(encoding="utf-8")
+]
+if remaining:
+    raise SystemExit("DebugDraw3D remains in GDScript files: " + ", ".join(remaining))
+print(f"Removed {removed_references} DebugDraw3D references across {scanned_scripts} GDScript files.")
 scene_path = root / "world.tscn"
 scene = scene_path.read_text(encoding="utf-8")
 resource = '[ext_resource type="PackedScene" path="res://mobile/TouchHUD.tscn" id="90_mobile_hud"]'
