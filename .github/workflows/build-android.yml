@@ -23,6 +23,18 @@ jobs:
       - name: Checkout Android overlay and export configuration
         uses: actions/checkout@v4
 
+      - name: Install overlay script dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v python3 >/dev/null 2>&1; then
+            apt-get update
+            DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3
+          fi
+          command -v python3
+          command -v git
+          command -v bash
+
       - name: Set upstream project path
         shell: bash
         run: |
