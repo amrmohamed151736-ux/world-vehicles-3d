@@ -28,6 +28,24 @@ import re
 import sys
 
 root = Path(sys.argv[1])
+
+# Drop editor/debug-only add-ons. HTerrain is intentionally retained because
+# world.tscn instantiates HTerrain and its detail-layer scripts at runtime.
+import shutil
+for addon_name in ("debug_draw_3d", "script-ide"):
+    shutil.rmtree(root / "addons" / addon_name, ignore_errors=True)
+shutil.rmtree(root / "examples_dd3d", ignore_errors=True)
+
+# Godot may have generated this list during an earlier import. Never leave a
+# stale native-extension registration pointing into the removed debug add-on.
+extension_list = root / ".godot" / "extension_list.cfg"
+if extension_list.exists():
+    kept = [
+        line for line in extension_list.read_text(encoding="utf-8").splitlines(keepends=True)
+        if "debug_draw_3d" not in line.lower()
+    ]
+    extension_list.write_text("".join(kept), encoding="utf-8")
+
 path = root / "project.godot"
 text = path.read_text(encoding="utf-8")
 text = text.replace('config/name="vehicle_sample"', 'config/name="World Vehicles 3D"')
@@ -111,25 +129,65 @@ for line in lines:
         filtered.append(line)
 text = "".join(filtered)
 
-# Disable Debug Draw 3D background update checks during deterministic CI imports.
-if "[debug_draw_3d]" in text:
-    section_lines = text.splitlines(keepends=True)
-    result = []
-    in_debug_draw_section = False
-    for line in section_lines:
-        stripped = line.strip()
-        if stripped.startswith("[") and stripped.endswith("]"):
-            in_debug_draw_section = stripped == "[debug_draw_3d]"
-            if in_debug_draw_section:
-                result.append(line)
-                result.append("update_check_enabled=false\\n")
-                continue
-        if not in_debug_draw_section:
-            result.append(line)
-    text = "".join(result)
-else:
-    text = text.rstrip() + "\\n\\n[debug_draw_3d]\\nupdate_check_enabled=false\\n"
+# Strip any legacy Debug Draw 3D project settings; the add-on is removed above.
+project_lines = text.splitlines(keepends=True)
+cleaned = []
+skip_debug_draw_section = False
+for line in project_lines:
+    stripped = line.strip()
+    if stripped.startswith("[") and stripped.endswith("]"):
+        skip_debug_draw_section = stripped.lower() == "[debug_draw_3d]"
+        if skip_debug_draw_section:
+            continue
+    if not skip_debug_draw_section:
+        cleaned.append(line)
+text = "".join(cleaned)
 path.write_text(text, encoding="utf-8")
+
+# DebugDraw3D is optional visualization only. Remove its calls from runtime
+# scripts rather than leaving unresolved global-class references after deleting
+# the add-on. Keep the existing debug_draw properties for scene compatibility.
+debug_call_replacements = {
+    "vehicles/CarController.gd": [
+        ("""\t\tif debug_draw:
+\t\t\tfor my_point in prev_points_buf:
+\t\t\t\tif my_point != null:
+\t\t\t\t\tDebugDraw3D.draw_sphere(my_point,0.4,Color.DARK_GREEN)\t
+""", ""),
+        ("""\t\tif debug_draw:
+\t\t\tDebugDraw3D.draw_sphere(target_point, 0.5, Color.RED)
+""", ""),
+        ("""\t\t\tif debug_draw:
+\t\t\t\tDebugDraw3D.draw_line_hit(from,global_target,pos,true,0.5,Color.GREEN,Color.RED)
+""", ""),
+        ("""\t\t\tif debug_draw:
+\t\t\t\tDebugDraw3D.draw_line(from, global_target, Color.GREEN)
+""", ""),
+    ],
+    "vehicles/AICar.gd": [
+        ("""\t\tif debug_draw:
+\t\t\tDebugDraw3D.draw_arrow_line(from, to_look, Color.CRIMSON, 0.3)
+""", ""),
+    ],
+    "weapons/x_missle.gd": [
+        ("""\tif debug_draw:
+\t\tDebugDraw3D.draw_sphere(from, 0.3, Color.GREEN)
+""", ""),
+        ("""\tif debug_draw:
+\t\tDebugDraw3D.draw_arrow_line(from, from + (to_target.normalized() * dist_from_launcher * TARGET_POINT_COEF), arrow_color, 0.4, true)
+""", ""),
+    ],
+}
+for relative_path, replacements in debug_call_replacements.items():
+    script_path = root / relative_path
+    source = script_path.read_text(encoding="utf-8")
+    for old, new in replacements:
+        if old not in source:
+            raise SystemExit(f"Expected DebugDraw3D block missing in {relative_path}")
+        source = source.replace(old, new, 1)
+    if "DebugDraw3D" in source:
+        raise SystemExit(f"Unremoved DebugDraw3D reference in {relative_path}")
+    script_path.write_text(source, encoding="utf-8")
 
 scene_path = root / "world.tscn"
 scene = scene_path.read_text(encoding="utf-8")
