@@ -97,11 +97,19 @@ else:
 # zylann.hterrain registers editor inspectors and SVG tool icons that can crash
 # the headless shader/import path in the CI container. Runtime scripts/resources
 # remain enabled; only the editor plugin registration is removed.
-text = re.sub(
-    r"(?ms)^\\[editor_plugins\\]\\s*.*?(?=^\\[|\\Z)",
-    "",
-    text,
-)
+# Remove the complete editor_plugins section without regex escaping hazards.
+# Keep all following project sections intact.
+lines = text.splitlines(keepends=True)
+filtered = []
+skip_editor_plugins = False
+for line in lines:
+    if line.lstrip().startswith("[") and line.rstrip().endswith("]"):
+        skip_editor_plugins = line.strip() == "[editor_plugins]"
+        if skip_editor_plugins:
+            continue
+    if not skip_editor_plugins:
+        filtered.append(line)
+text = "".join(filtered)
 path.write_text(text, encoding="utf-8")
 
 scene_path = root / "world.tscn"
