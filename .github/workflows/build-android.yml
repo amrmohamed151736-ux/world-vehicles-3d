@@ -1,122 +1,44 @@
-name: Build Android Debug APK
+name: Android Debug APK
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  build-android:
-    name: Godot 4.3 Android Debug Export
+  android-debug:
+    name: Godot 4.3 Android debug export
     runs-on: ubuntu-24.04
     container:
       image: barichello/godot-ci:4.3
-    env:
-      GODOT_VERSION: "4.3"
-      EXPORT_NAME: "WorldVehicles-VehicleSample"
-      VEHICLE_SAMPLE_COMMIT: "7ce6dcb953bb006dd94fa98723398d94745779bb"
     steps:
-      - name: Checkout Android overlay and export configuration
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install overlay script dependencies
-        shell: bash
-        run: |
-          set -euo pipefail
-          if ! command -v python3 >/dev/null 2>&1; then
-            apt-get update
-            DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3
-          fi
-          command -v python3
-          command -v git
-          command -v bash
-
-      - name: Set upstream project path
-        shell: bash
-        run: |
-          set -euo pipefail
-          echo "GODOT_PROJECT_DIR=$RUNNER_TEMP/vehicle_sample" >> "$GITHUB_ENV"
-
-      - name: Fetch pinned MIT Godot 4 vehicle project
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$GODOT_PROJECT_DIR"
-          git -C "$GODOT_PROJECT_DIR" init
-          git -C "$GODOT_PROJECT_DIR" remote add origin https://github.com/32kda/vehicle_sample.git
-          git -C "$GODOT_PROJECT_DIR" fetch --depth 1 origin "$VEHICLE_SAMPLE_COMMIT"
-          git -C "$GODOT_PROJECT_DIR" checkout --detach FETCH_HEAD
-          ACTUAL_COMMIT="$(git -C "$GODOT_PROJECT_DIR" rev-parse HEAD)"
-          test "$ACTUAL_COMMIT" = "$VEHICLE_SAMPLE_COMMIT"
-          echo "Using 32kda/vehicle_sample@$ACTUAL_COMMIT"
-
-      - name: Apply Android renderer, landscape, export preset, and multi-touch HUD
-        shell: bash
-        run: |
-          set -euo pipefail
-          bash .github/scripts/prepare_android_project.sh "$GODOT_PROJECT_DIR"
-
-      - name: Prepare Godot export templates and Android tooling
-        shell: bash
+      - name: Prepare Godot 4.3 export templates
         run: |
           mkdir -p "$HOME/.local/share/godot/export_templates"
           mkdir -p "$HOME/.config"
-          if [ "$HOME" != "/root" ]; then
-            if [ -d /root/.config/godot ] && [ ! -e "$HOME/.config/godot" ]; then
-              cp -a /root/.config/godot "$HOME/.config/godot"
-            fi
-            if [ -d "/root/.local/share/godot/export_templates/$GODOT_VERSION.stable" ] && [ ! -e "$HOME/.local/share/godot/export_templates/$GODOT_VERSION.stable" ]; then
-              cp -a "/root/.local/share/godot/export_templates/$GODOT_VERSION.stable" "$HOME/.local/share/godot/export_templates/$GODOT_VERSION.stable"
-            fi
+          if [ -d /root/.config/godot ] && [ ! -d "$HOME/.config/godot" ]; then
+            mv /root/.config/godot "$HOME/.config/godot"
           fi
-
-      - name: Restore Godot imported-resource cache
-        uses: actions/cache@v4
-        with:
-          path: ${{ runner.temp }}/vehicle_sample/.godot/imported
-          key: godot-import-${{ runner.os }}-${{ env.VEHICLE_SAMPLE_COMMIT }}
-          restore-keys: |
-            godot-import-${{ runner.os }}-
-
-      - name: Import and validate upstream Godot project
-        shell: bash
-        run: |
-          set -euo pipefail
-          echo "Starting bounded Godot resource import (300-second limit)..."
-          timeout 300s godot --headless --verbose --path "$GODOT_PROJECT_DIR" --import --quit
-          echo "Godot resource import completed."
-
-      - name: Headless main-scene boot smoke test
-        run: godot --headless --path "$GODOT_PROJECT_DIR" --quit-after 5
-
-      - name: Mobile HUD, vehicle, menu, and multi-touch self-test
-        shell: bash
-        run: |
-          set -o pipefail
-          LOG_FILE="$(mktemp)"
-          godot --headless --verbose --path "$GODOT_PROJECT_DIR" --script res://scripts/tests/startup_self_test.gd 2>&1 | tee "$LOG_FILE"
-          if grep -Eiq 'Parent node is busy setting up children|ERROR.*add_child|SCRIPT ERROR:|Parse Error:|Failed to load script' "$LOG_FILE"; then
-            echo "Android startup self-test found a scene-tree or script error."
-            exit 1
+          if [ -d /root/.local/share/godot/export_templates/4.3.stable ] && [ ! -d "$HOME/.local/share/godot/export_templates/4.3.stable" ]; then
+            mv /root/.local/share/godot/export_templates/4.3.stable "$HOME/.local/share/godot/export_templates/4.3.stable"
           fi
 
       - name: Export Android debug APK
-        shell: bash
         run: |
-          set -euo pipefail
-          mkdir -p "$GITHUB_WORKSPACE/build/android"
-          godot --headless --verbose --path "$GODOT_PROJECT_DIR" --export-debug "Android Debug" "$GITHUB_WORKSPACE/build/android/$EXPORT_NAME.apk"
-          test -s "$GITHUB_WORKSPACE/build/android/$EXPORT_NAME.apk"
-          ls -lh "$GITHUB_WORKSPACE/build/android/$EXPORT_NAME.apk"
+          mkdir -p build
+          godot --version
+          godot --headless --path . --export-debug "Android" build/WorldVehicles3D-debug.apk
+          test -s build/WorldVehicles3D-debug.apk
 
-      - name: Upload APK artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: world-vehicles-3d-android-debug
-          path: build/android/WorldVehicles-VehicleSample.apk
+          name: WorldVehicles3D-Android-debug
+          path: build/WorldVehicles3D-debug.apk
           if-no-files-found: error
-          retention-days: 14

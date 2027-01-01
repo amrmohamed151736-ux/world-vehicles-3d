@@ -1,39 +1,32 @@
 # World Vehicles 3D
 
-A Godot 4 3D vehicle sandbox for Android, built on the real open-source vehicle game [32kda/vehicle_sample](https://github.com/32kda/vehicle_sample).
+Android-first Godot 4.3 arcade driving sandbox using GDScript and the GL Compatibility renderer.
 
-The project uses the upstream game's actual 3D world and track, terrain, vehicle models and VehicleBody3D physics, chase camera, menu, HUD, and effects. It is not the former primitive-box prototype.
+## Implementation
 
-## Upstream base and license
+- Standalone project using only built-in Godot nodes and GDScript.
+- Four-wheel RayCast3D suspension, anti-roll stabilizer, speed-sensitive steering and grip, individual wheel spin, turbo particles, and a procedural RPM-scaled engine tone.
+- Scene-owned CanvasLayer touch HUD; finger indices are tracked separately so steering and pedals can be held at the same time.
+- Chase / Close / Hood camera modes; Turbo smoothly widens camera FOV.
+- Procedural city textures and MultiMesh instances for streetlights, barriers, trees, and buildings.
+- Optional GLTF/GLB assets are loaded from res://assets/models/.
+- Glow and distance fog are optional Settings toggles and default OFF. SSAO, SSR, and color adjustment remain OFF.
+- 1K asphalt and sports-car albedo, normal, roughness, and metallic ImageTexture maps are generated in GDScript.
 
-- Upstream: https://github.com/32kda/vehicle_sample
-- Pinned upstream commit: 7ce6dcb953bb006dd94fa98723398d94745779bb
-- License: MIT
-- Copyright: (c) 2023 Edward Beeching
-- Full upstream MIT notice: licenses/vehicle_sample-MIT.txt
+## Controls
 
-The Android workflow fetches this exact upstream commit when building, then applies the mobile configuration and touch HUD from this repository. This keeps the upstream project's large art and terrain assets out of this repository while making builds reproducible. The former prototype is preserved on the old-prototype branch.
+Touch: LEFT / RIGHT, GAS, BRAKE / REV, TURBO. Top controls: CAM, RESET, MUTE, SETTINGS.
 
-The upstream project's README notes that some art assets were sourced from third-party free-asset sites; those assets may be subject to their respective authors' terms in addition to the project's MIT code license.
+Keyboard: WASD or arrow keys; E for Turbo.
 
-## Android controls
+## Android build
 
-The build configures landscape orientation and Godot's GL Compatibility renderer.
+The Android export preset includes ARMv7 and ARM64 debug APK targets. GitHub Actions uses the pinned Godot 4.3 export container and runs a direct headless debug export, without cloning other game projects or running a separate editor import step. The APK is uploaded as the WorldVehicles3D-Android-debug artifact.
 
-- **LEFT / RIGHT** — steer.
-- **GAS** — accelerate.
-- **BRAKE / REV** — brake while moving; reverse when nearly stationary.
-- **TURBO / HANDBRAKE** — tap for turbo; hold to engage the handbrake.
-- **RESET** — restart the level.
-- **MENU** — pause or resume.
-- **CAM** — cycle the chase-camera distance.
+## Optional assets
 
-The HUD is a scene-instanced CanvasLayer. Each InputEventScreenTouch index is tracked independently so steering, throttle, and turbo can be held at the same time. It does not add nodes to SceneTree.root during _ready().
+Place .glb or .gltf files in assets/models/. The engine synthesizer runs by default and is pitch-modulated by vehicle speed; no external audio file is required.
 
-The original keyboard controls remain: W/S/A/D, SPACE, and ESC. R resets, C changes the camera distance, Shift activates turbo, and Ctrl engages the handbrake.
+## Physics attribution
 
-## Android CI
-
-Every push to main runs the Godot 4.3 import/validation step, a headless main-scene boot test, a mobile HUD and three-finger input self-test, and an Android Debug APK export. A successful run uploads the world-vehicles-3d-android-debug artifact.
-
-The APK uses the Android Debug export preset and supports ARMv7 and ARM64.
+The RayCast3D four-wheel suspension and anti-roll approach is adapted from HaileNegash/godot4-vehicle-framework under the MIT License. The full notice is in LICENSES/HaileNegash-godot4-vehicle-framework-MIT.txt.
