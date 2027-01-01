@@ -1,0 +1,35 @@
+name: One-time upstream migration
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  migrate:
+    if: github.event.head_commit.message == 'Start Seerban project migration bootstrap'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Cache upstream imports
+        uses: actions/cache@v4
+        with:
+          path: .godot/imported
+          key: seerban-godot-4.6-import-${{ github.sha }}
+
+      - name: Migrate, import, and export Android debug APK
+        run: bash .github/scripts/migrate-seerban.sh
+
+      - name: Upload migrated Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: WorldVehicles3D-Android-debug
+          path: build/WorldVehicles3D-debug.apk
+          if-no-files-found: error
