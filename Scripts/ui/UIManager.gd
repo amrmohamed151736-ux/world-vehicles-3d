@@ -28,11 +28,13 @@ func _ready() -> void:
 	await disable_black()
 
 func _physics_process(delta: float) -> void:
-	if global.player_car != null:
-		update_airtime(delta)
-		update_drifttime(delta)
-		update_speedtime(delta)
-	else: airtime = 0
+	var state := get_node_or_null("/root/global")
+	if not is_instance_valid(state) or not is_instance_valid(state.player_car):
+		airtime = 0.0
+		return
+	update_airtime(delta)
+	update_drifttime(delta)
+	update_speedtime(delta)
 
 # main function for switching UIs
 func show_unique_children(child_name: Array[String]) -> void:
@@ -45,7 +47,10 @@ func show_unique_children(child_name: Array[String]) -> void:
 			i.visible = false
 
 func show_usual() -> void:
-	if !global.player_is_racing:
+	var state := get_node_or_null("/root/global")
+	if not is_instance_valid(state):
+		return
+	if !state.player_is_racing:
 		show_unique_children(["Meters", "LeftMenu"])
 	else:
 		show_unique_children(["Meters", "LeftMenu", "SprintLive"])
@@ -55,7 +60,10 @@ func update_sprint(sprint : Node3D = null) -> void:
 	return
 
 func update_airtime(delta: float) -> void:
-	if !global.player_car.is_grounded:
+	var state := get_node_or_null("/root/global")
+	if not is_instance_valid(state) or not is_instance_valid(state.player_car):
+		return
+	if !state.player_car.is_grounded:
 		airtime += delta
 	else: airtime = 0
 	
@@ -70,7 +78,10 @@ func update_airtime(delta: float) -> void:
 		airtime_label.visible = false
 
 func update_drifttime(delta: float) -> void:
-	if global.player_car.is_drifting:
+	var state := get_node_or_null("/root/global")
+	if not is_instance_valid(state) or not is_instance_valid(state.player_car):
+		return
+	if state.player_car.is_drifting:
 		drifttime += delta
 		drift_loss_time_left = drift_loss_cooldown
 	else:
@@ -88,7 +99,10 @@ func update_drifttime(delta: float) -> void:
 		drift_label.visible = false
 
 func update_speedtime(delta: float) -> void:
-	if global.player_car.is_speeding:
+	var state := get_node_or_null("/root/global")
+	if not is_instance_valid(state) or not is_instance_valid(state.player_car):
+		return
+	if state.player_car.is_speeding:
 		speedtime += delta
 	else: speedtime = 0
 	
