@@ -48,6 +48,19 @@ jobs:
           timeout 240s godot --headless --path "$PWD" --import --quit
           test -d .godot/imported
 
+      - name: Parse-check every GDScript file
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' script; do
+            case "$script" in
+              ./.git/*|./.godot/*) continue ;;
+            esac
+            script_path="${script#./}"
+            echo "Parsing ${script_path}"
+            godot --headless --path "$PWD" --check-only --script "res://${script_path}"
+          done < <(find . -type f -name '*.gd' -print0)
+
       - name: Export Android debug APK
         run: |
           mkdir -p build
