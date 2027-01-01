@@ -6,17 +6,29 @@ var panels : Dictionary[Wheel, Control]
 @onready var gradient := preload("res://Curves/grip_gradient.tres")
 
 func initialize() -> void:
-	if global.player_car == null: return
-	
+	var state := get_node_or_null("/root/global")
+	if not is_instance_valid(state) or not is_instance_valid(state.player_car):
+		panels.clear()
+		return
+	var car: Vehicle = state.player_car
+	if car.wheels.size() < 4:
+		return
+
 	var panels_refs = [$Grid/RLPanel, $Grid/RRPanel, $Grid/FLPanel, $Grid/FRPanel]
 	panels.clear()
 	for i in range(4):
-		panels[global.player_car.wheels[i]] = panels_refs[i]
+		if is_instance_valid(car.wheels[i]):
+			panels[car.wheels[i]] = panels_refs[i]
 
 func _process(delta: float) -> void:
-	if !visible: set_physics_process(false)
-	
-	if len(panels) == 0 or !is_instance_valid(panels.keys()[0]):
+	if not visible:
+		set_process(false)
+		return
+	var state := get_node_or_null("/root/global")
+	if not is_instance_valid(state) or not is_instance_valid(state.player_car):
+		panels.clear()
+		return
+	if panels.is_empty() or not is_instance_valid(panels.keys()[0]):
 		initialize()
 		return
 	
@@ -37,10 +49,10 @@ func _process(delta: float) -> void:
 		panel.get_node("WheelRect").modulate = lerp(panel.get_node("WheelRect").modulate, gradient.gradient.sample(grip_used), 0.5)
 	
 	$DownForce.text = "Weight: %s\n Downforce: %s" % \
-		[ str(int(global.player_car.components.get_weight())),
-		str(int(global.player_car.get_downforce_output())) ]
+		[ str(int(state.player_car.components.get_weight())),
+		str(int(state.player_car.get_downforce_output())) ]
 	
-	$Speed.text = "Speed: %s" % str(int(global.player_car.get_forward_speed()))
+	$Speed.text = "Speed: %s" % str(int(state.player_car.get_forward_speed()))
 
 func _on_visibility_changed() -> void:
 	set_physics_process(true)
