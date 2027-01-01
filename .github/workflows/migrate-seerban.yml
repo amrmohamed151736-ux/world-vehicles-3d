@@ -18,5 +18,5 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Run one-time upstream migration
+      - name: Build clean upstream tree and push staging ref
         run: bash .github/scripts/migrate-seerban.sh
