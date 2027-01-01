@@ -15,25 +15,32 @@ func update_offset(pos : Vector2) -> void:
 	dynamic_map.position = pos * chosen_scale + get_rect().size / 2.0 - dynamic_map.get_rect().size / 2.0
 
 func _ready() -> void:
-	map = get_tree().get_first_node_in_group("map")
-	terrain = map.get_node("Terrain")
-	
 	static_map.scale = Vector2(chosen_scale, chosen_scale)
 	dynamic_map.scale = Vector2(chosen_scale, chosen_scale)
-	
-	if !static_map.has_drawn:
+	map = get_tree().get_first_node_in_group("map")
+	if not is_instance_valid(map):
+		set_process(false)
+		push_warning("Map UI: map node is not ready; dynamic tracking is disabled.")
+		return
+	terrain = map.get_node_or_null("Terrain") as Terrain3D
+
+	if !static_map.has_drawn and is_instance_valid(terrain):
 		static_map.paths = paths
 		static_map.water_bodies = water_bodies
 		static_map.map = map
 		static_map.terrain = terrain
-		static_map.races = map.get_node("Races")
-		static_map.autoshops = map.get_node("Autoshops")
+		static_map.races = map.get_node_or_null("Races")
+		static_map.autoshops = map.get_node_or_null("Autoshops")
 		static_map.queue_redraw()
 
 func _process(delta: float) -> void:
+	if not is_instance_valid(dynamic_map):
+		return
 	var pos := Vector2.ZERO
-	var pc = global.player_car
-	if pc != null: pos = Vector2(pc.global_position.x, pc.global_position.z)
+	var state := get_node_or_null("/root/global")
+	if is_instance_valid(state) and is_instance_valid(state.player_car):
+		var pc: Vehicle = state.player_car
+		pos = Vector2(pc.global_position.x, pc.global_position.z)
 	
 	dynamic_map.center = pos
 	dynamic_map.queue_redraw()
