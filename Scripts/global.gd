@@ -1,7 +1,10 @@
 extends Node
 
 const CAR_MODEL_PATH := "res://Models/Cars/"
-const SAVE_PATH := "res://SAVEDATA.tres"
+const SAVE_PATH := "user://SAVEDATA.tres"
+const LEGACY_SAVE_PATH := "res://SAVEDATA.tres"
+const STARTER_CASH := 50000.0
+const STARTER_MODEL := "Oddi"
 const WATER_LEVEL := 30
 
 # vehicles data
@@ -171,24 +174,77 @@ func spawn_player() -> void:
 	camera.reset()
 
 func load_player_data() -> void:
-	if ResourceLoader.exists(SAVE_PATH):
-		print("loading player data")
-		player_data = load(SAVE_PATH)
-	else:
-		print("creating new user data")
-		player_data = PlayerData.new()
-		save_player_data()
+	var loaded: Resource
+	if FileAccess.file_exists(SAVE_PATH):
+		loaded = ResourceLoader.load(SAVE_PATH)
+	elif ResourceLoader.exists(LEGACY_SAVE_PATH):
+		# One-time migration from older desktop builds that stored the save in res://.
+		loaded = ResourceLoader.load(LEGACY_SAVE_PATH)
 
-func save_player_data() -> void:
-	if player_car == null:
-		print("NOT LOADED YET. CANT SAVE!")
-		return
-	
-	player_data.vehicle = player_car.components
-	var err = ResourceSaver.save(player_data, SAVE_PATH)
-	
-	if err == OK: print("saved user data for %s" % player_data.user)
-	else: print("failed to save user data, Error: %d" % err)
+	if loaded is PlayerData:
+		player_data = loaded as PlayerData
+		print("loaded player data from user storage")
+	else:
+		print("creating new player profile with starter car")
+		player_data = PlayerData.new()
+		player_data.cash = STARTER_CASH
+		player_data.vehicle = VehicleData.new()
+		player_data.vehicle.model = STARTER_MODEL
+
+	_ensure_starter_vehicle()
+	save_player_data()
+
+
+func _ensure_starter_vehicle() -> void:
+	if player_data == null:
+		player_data = PlayerData.new()
+	if player_data.vehicle == null:
+		player_data.vehicle = VehicleData.new()
+		player_data.vehicle.model = STARTER_MODEL
+		player_data.cash = maxf(player_data.cash, STARTER_CASH)
+	elif player_data.vehicle.model.is_empty() or not ResourceLoader.exists(CAR_MODEL_PATH + player_data.vehicle.model + ".tscn"):
+		player_data.vehicle = VehicleData.new()
+		player_data.vehicle.model = STARTER_MODEL
+	if player_data.vehicle.chassis == null:
+		player_data.vehicle.model = STARTER_MODEL
+
+
+func start_game() -> bool:
+	if player_data == null:
+		load_player_data()
+	_ensure_starter_vehicle()
+	if not is_instance_valid(player_car):
+		spawn_player()
+	if not is_instance_valid(player_car):
+		push_error("Unable to create the player starter vehicle.")
+		return false
+	player_car.freeze = false
+	player_car.sleeping = false
+	player_car.enable()
+	if is_instance_valid(camera):
+		camera.node_to_follow = player_car
+		camera.reset()
+	if is_instance_valid(ui_manager):
+		ui_manager.show_usual()
+	save_player_data()
+	return true
+
+
+func save_player_data() -> bool:
+	if player_data == null:
+		push_error("Cannot save: player data has not been initialized.")
+		return false
+	if is_instance_valid(player_car):
+		player_data.vehicle = player_car.components
+	if player_data.vehicle == null:
+		push_error("Cannot save: player profile has no vehicle data.")
+		return false
+	var err := ResourceSaver.save(player_data, SAVE_PATH)
+	if err == OK:
+		print("saved player data to %s for %s" % [SAVE_PATH, player_data.user])
+		return true
+	push_error("Failed to save player data. Error: %d" % err)
+	return false
 
 # utility functions
 func get_height_at_coords(pos: Vector2, layers := [1]) -> float:
