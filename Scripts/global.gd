@@ -142,36 +142,39 @@ func set_player_pos():
 
 
 func spawn_player() -> void:
-	# if player is already spawned, reset vehicle
-	if player_car != null:
-		var pd = player_car.components
-		player_car.name = "FREED"
+	if player_data == null:
+		load_player_data()
+	_ensure_starter_vehicle()
+	var vehicle_data: VehicleData
+	if is_instance_valid(player_car):
+		vehicle_data = player_car.components
 		player_car.queue_free()
-		
-		player_car = pd.add_as_vehicle(get_tree().get_first_node_in_group("vehicles"))
-		player_car.controller = PlayerController.new()
-		player_car.name = "PlayerCar"
-		
-		
-		camera.node_to_follow = player_car
-		camera.reset()
-		
-		set_player_pos()
-		call_deferred("set_player_pos")
-		player_car.enable()
-		ui_manager.show_usual()
+		player_car = null
+	else:
+		vehicle_data = player_data.vehicle
+		var spawn_node := get_tree().current_scene.get_node_or_null("PlayerSpawn")
+		if spawn_node != null:
+			spawn_position = spawn_node.global_position
+
+	var vehicles_node := get_tree().get_first_node_in_group("vehicles")
+	if vehicles_node == null:
+		push_error("The main scene is missing the Vehicles node.")
 		return
-	
-	# if no vehicle spawned, fetch vehicle from playerdata
-	var player = player_data.vehicle
-	player_car = player.add_as_vehicle( get_tree().get_first_node_in_group("vehicles") )
+	player_car = vehicle_data.add_as_vehicle(vehicles_node)
 	player_car.name = "PlayerCar"
 	player_car.controller = PlayerController.new()
-	player_car.global_position = get_tree().current_scene.get_node("PlayerSpawn").global_position
+	player_car.controller.vehicle = player_car
+	player_car.freeze = false
+	player_car.sleeping = false
+	player_car.global_position = spawn_position
 	player_car.rotation_degrees.y -= 125
-	
-	camera.node_to_follow = player_car
-	camera.reset()
+	player_car.enable()
+
+	if is_instance_valid(camera):
+		camera.node_to_follow = player_car
+		camera.reset()
+	if is_instance_valid(ui_manager):
+		ui_manager.show_usual()
 
 func load_player_data() -> void:
 	var loaded: Resource
@@ -205,6 +208,7 @@ func _ensure_starter_vehicle() -> void:
 	elif player_data.vehicle.model.is_empty() or not ResourceLoader.exists(CAR_MODEL_PATH + player_data.vehicle.model + ".tscn"):
 		player_data.vehicle = VehicleData.new()
 		player_data.vehicle.model = STARTER_MODEL
+		player_data.cash = maxf(player_data.cash, STARTER_CASH)
 	if player_data.vehicle.chassis == null:
 		player_data.vehicle.model = STARTER_MODEL
 
