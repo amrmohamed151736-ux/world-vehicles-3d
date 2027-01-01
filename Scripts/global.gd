@@ -34,15 +34,31 @@ var brake_curve := load("res://Curves/brake.tres")
 var steer_curve := load("res://Curves/steer.tres")
 
 func _ready() -> void:
+	# Autoloads enter the tree before the main scene. Resolve scene-owned nodes
+	# only after the scene has completed its _ready() callbacks.
 	load_player_data()
-	
-	map = get_tree().get_first_node_in_group("map")
-	autoshop = map.get_node("Autoshop")
-	camera = get_tree().get_first_node_in_group("camera")
-	ui_manager = get_tree().get_first_node_in_group("ui")
-	minimap = get_tree().get_first_node_in_group("minimap")
-	grip_ui = ui_manager.get_node("Grip")
-	
+	call_deferred("_initialize_scene_references")
+
+
+func _initialize_scene_references() -> void:
+	var scene := get_tree().current_scene
+	if scene == null:
+		push_error("Global initialization: current scene is not available.")
+		return
+
+	map = get_tree().get_first_node_in_group("map") as Node3D
+	camera = get_tree().get_first_node_in_group("camera") as CameraHandler
+	ui_manager = get_tree().get_first_node_in_group("ui") as UIManager
+	minimap = get_tree().get_first_node_in_group("minimap") as Control
+	if is_instance_valid(map):
+		autoshop = map.get_node_or_null("Autoshop") as Node3D
+	if is_instance_valid(ui_manager):
+		grip_ui = ui_manager.get_node_or_null("Grip") as Control
+
+	var vehicles_node := get_tree().get_first_node_in_group("vehicles")
+	if not is_instance_valid(vehicles_node):
+		push_error("Global initialization: Vehicles group is missing.")
+		return
 	initialize_ai_pool(10)
 
 func initialize_ai_pool(size := 30) -> void:
