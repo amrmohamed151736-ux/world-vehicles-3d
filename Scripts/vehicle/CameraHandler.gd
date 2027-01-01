@@ -62,7 +62,8 @@ func reset(y_offset := 0.0) -> void:
 	target.x = 0
 	scale = Vector3(1, 1, 1)
 	
-	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	if OS.get_name() != "Android":
+		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 # lerps angle without rotating 360 degrees when changing quadrant
 func custom_lerp_angle(from : Vector3, to : Vector3, p: float) -> Vector3:
