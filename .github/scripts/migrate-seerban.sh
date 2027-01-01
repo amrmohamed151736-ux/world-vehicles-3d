@@ -341,10 +341,11 @@ func _activate_utility(utility: String) -> void:
 func _request_reset() -> void:
 	if not is_instance_valid(global.player_car):
 		return
-	if global.player_car.controller is PlayerController:
-		global.player_car.controller.reset_cooldown = 0.0
+	var player_controller := global.player_car.controller as PlayerController
+	if player_controller != null:
+		player_controller.reset_cooldown = 0.0
 	Input.action_press("respawn")
-	await get_tree().physics_frame
+	await get_tree().create_timer(0.2).timeout
 	Input.action_release("respawn")
 GDSCRIPT
 
@@ -524,7 +525,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .godot/imported
-          key: godot-4.6-android-import-$GITHUB_REF_NAME
+          key: godot-4.6-${{ runner.os }}-${{ hashFiles('**/*.import') }}
           restore-keys: |
             godot-4.6-android-import-
       - name: Prepare matching Godot 4.6 export templates
@@ -554,16 +555,6 @@ jobs:
           path: build/WorldVehicles3D-debug.apk
           if-no-files-found: error
 YAML
-
-docker run --rm -v "$ROOT:/workspace" -w /workspace -e GODOT_VERSION=4.6 barichello/godot-ci:4.6 bash -lc '
-  set -euo pipefail
-  godot --headless --version
-  timeout 240s godot --headless --path /workspace --import --quit
-  test -d /workspace/.godot/imported
-  mkdir -p /workspace/build
-  timeout 240s godot --headless --path /workspace --export-debug "Android" /workspace/build/WorldVehicles3D-debug.apk
-  test -s /workspace/build/WorldVehicles3D-debug.apk
-'
 
 if grep -RniE '32kda/vehicle_sample|zylann\.hterrain|debug_draw_3d|DebugDraw3D' --exclude-dir=.git --exclude-dir=.godot "$ROOT"; then
   echo "Legacy vehicle_sample / HTerrain / DebugDraw3D reference remains." >&2
