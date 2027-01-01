@@ -7,6 +7,7 @@ func _ready() -> void:
 	# Make the primary action explicitly available to mouse, keyboard and Android touch.
 	var play_button := $VBox/Continue as Button
 	play_button.disabled = false
+	$VBox/Continue/Label.text = "PLAY"
 	play_button.mouse_filter = Control.MOUSE_FILTER_STOP
 	play_button.focus_mode = Control.FOCUS_ALL
 	var save_button := $VBox/Save as Button
