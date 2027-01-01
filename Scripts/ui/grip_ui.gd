@@ -55,4 +55,4 @@ func _process(delta: float) -> void:
 	$Speed.text = "Speed: %s" % str(int(state.player_car.get_forward_speed()))
 
 func _on_visibility_changed() -> void:
-	set_physics_process(true)
+	set_process(visible)
