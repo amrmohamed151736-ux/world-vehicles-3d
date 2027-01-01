@@ -33,7 +33,7 @@ func steer_handler(delta : float) -> float:
 	return global.steer_curve.sample(steer_point)
 
 func brake_handler(delta : float) -> float:
-	var reverse_throttle := Input.is_action_pressed("reverse") and Input.is_action_pressed("forward")
+	var reverse_throttle := Input.is_action_pressed("reverse")
 	var brake = int(Input.is_action_pressed("backward") and not reverse_throttle)
 	brake_point = clampf( move_toward(brake_point, brake, delta * brake_speed), 0.0, 1.0)
 	
@@ -43,9 +43,10 @@ func brake_handler(delta : float) -> float:
 	return global.brake_curve.sample(brake_point)
 
 func accel_handler(delta : float) -> float:
-	var reversing := 1 - 2 * int(Input.is_action_pressed("reverse") or Input.is_key_pressed(KEY_R))
-	var accel = int(Input.is_action_pressed("forward"))
-	accel_point = move_toward(accel_point, accel * reversing, delta * accel_speed)
+	var reversing := Input.is_action_pressed("reverse") or Input.is_key_pressed(KEY_R)
+	var accel := int(Input.is_action_pressed("forward") or Input.is_action_pressed("reverse"))
+	var direction := -1.0 if reversing else 1.0
+	accel_point = move_toward(accel_point, float(accel) * direction, delta * accel_speed)
 	return accel_point
 
 # Called in vehicle phys_process since not in tree
