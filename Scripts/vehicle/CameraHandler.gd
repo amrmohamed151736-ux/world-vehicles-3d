@@ -50,7 +50,7 @@ func _input(event: InputEvent) -> void:
 			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 		else:
 			if OS.get_name() != "Android":
-		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+				Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 func reset(y_offset := 0.0) -> void:
 	if node_to_follow == null: return
