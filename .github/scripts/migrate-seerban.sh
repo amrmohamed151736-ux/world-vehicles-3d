@@ -10,7 +10,7 @@ UPSTREAM_SHA="$(git -C "$TMP/upstream" rev-parse HEAD)"
 export UPSTREAM_SHA
 grep -Fq 'config/features=PackedStringArray("4.6", "Forward Plus")' "$TMP/upstream/project.godot"
 
-find "$ROOT" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf -- {} +
+find "$ROOT" -mindepth 1 -maxdepth 1 ! -name .git ! -name .github -exec rm -rf -- {} +
 find "$TMP/upstream" -mindepth 1 -maxdepth 1 ! -name .git -exec cp -a {} "$ROOT/" \;
 
 # Remove source-only archives and authoring files, not imported runtime assets.
@@ -501,62 +501,8 @@ package/signed=true
 screen/immersive_mode=true
 PRESETS
 
-mkdir -p "$ROOT/.github/workflows"
-cat > "$ROOT/.github/workflows/build-android.yml" <<'YAML'
-name: Android Debug APK
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:
-permissions:
-  contents: read
-env:
-  GODOT_VERSION: "4.6"
-jobs:
-  android-debug:
-    name: Godot 4.6 Android debug export
-    runs-on: ubuntu-24.04
-    container:
-      image: barichello/godot-ci:4.6
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Cache imported resources
-        uses: actions/cache@v4
-        with:
-          path: .godot/imported
-          key: godot-4.6-${{ runner.os }}-${{ hashFiles('**/*.import') }}
-          restore-keys: |
-            godot-4.6-android-import-
-      - name: Prepare matching Godot 4.6 export templates
-        run: |
-          mkdir -p "$HOME/.local/share/godot/export_templates" "$HOME/.config"
-          if [ -d /root/.config/godot ] && [ ! -d "$HOME/.config/godot" ]; then
-            cp -a /root/.config/godot "$HOME/.config/godot"
-          fi
-          if [ -d "/root/.local/share/godot/export_templates/$GODOT_VERSION.stable" ] && [ ! -d "$HOME/.local/share/godot/export_templates/$GODOT_VERSION.stable" ]; then
-            cp -a "/root/.local/share/godot/export_templates/$GODOT_VERSION.stable" "$HOME/.local/share/godot/export_templates/"
-          fi
-          godot --headless --version | grep -F "$GODOT_VERSION."
-          test -s "$HOME/.local/share/godot/export_templates/$GODOT_VERSION.stable/android_debug.apk"
-      - name: Bounded headless import
-        run: |
-          timeout 240s godot --headless --path "$PWD" --import --quit
-          test -d .godot/imported
-      - name: Export Android debug APK
-        run: |
-          mkdir -p build
-          timeout 240s godot --headless --path "$PWD" --export-debug "Android" build/WorldVehicles3D-debug.apk
-          test -s build/WorldVehicles3D-debug.apk
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: WorldVehicles3D-Android-debug
-          path: build/WorldVehicles3D-debug.apk
-          if-no-files-found: error
-YAML
 
-if grep -RniE '32kda/vehicle_sample|zylann\.hterrain|debug_draw_3d|DebugDraw3D' --exclude-dir=.git --exclude-dir=.godot "$ROOT"; then
+if grep -RniE '32kda/vehicle_sample|zylann\.hterrain|debug_draw_3d|DebugDraw3D' --exclude-dir=.git --exclude-dir=.godot --exclude-dir=.github "$ROOT"; then
   echo "Legacy vehicle_sample / HTerrain / DebugDraw3D reference remains." >&2
   exit 1
 fi
