@@ -572,6 +572,6 @@ git -C "$ROOT" config user.name "github-actions[bot]"
 git -C "$ROOT" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 git -C "$ROOT" add -A
 git -C "$ROOT" commit -m "Pivot main onto Seerban godot-vehicle (Godot 4.6)"
-git -C "$ROOT" push origin HEAD:main
+git -C "$ROOT" push origin HEAD:migration/seerban
 echo "UPSTREAM_SOURCE_SHA=$UPSTREAM_SHA"
-echo "MIGRATED_MAIN_SHA=$(git -C "$ROOT" rev-parse HEAD)"
+echo "MIGRATED_COMMIT_SHA=$(git -C "$ROOT" rev-parse HEAD)"
