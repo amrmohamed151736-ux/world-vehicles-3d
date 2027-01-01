@@ -26,6 +26,7 @@ var cam_fov_scaling := 0.02
 
 func _ready():
 	cam = Camera3D.new()
+	cam.far = 300.0
 	add_child(cam)
 	cam.rotation_degrees.y = 90
 	cam.v_offset = cam_default_height_offset
