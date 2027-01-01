@@ -10,32 +10,48 @@ on:
 permissions:
   contents: read
 
+env:
+  GODOT_VERSION: "4.6"
+
 jobs:
   android-debug:
-    name: Godot 4.3 Android debug export
+    name: Godot 4.6 Android debug export
     runs-on: ubuntu-24.04
     container:
-      image: barichello/godot-ci:4.3
+      image: barichello/godot-ci:4.6
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Prepare Godot 4.3 export templates
+      - name: Cache imported resources
+        uses: actions/cache@v4
+        with:
+          path: .godot/imported
+          key: godot-4.6-${{ runner.os }}-${{ hashFiles('**/*.import') }}
+          restore-keys: |
+            godot-4.6-
+
+      - name: Prepare matching Godot 4.6 export templates
         run: |
-          mkdir -p "$HOME/.local/share/godot/export_templates"
-          mkdir -p "$HOME/.config"
+          mkdir -p "$HOME/.local/share/godot/export_templates" "$HOME/.config"
           if [ -d /root/.config/godot ] && [ ! -d "$HOME/.config/godot" ]; then
-            mv /root/.config/godot "$HOME/.config/godot"
+            cp -a /root/.config/godot "$HOME/.config/godot"
           fi
-          if [ -d /root/.local/share/godot/export_templates/4.3.stable ] && [ ! -d "$HOME/.local/share/godot/export_templates/4.3.stable" ]; then
-            mv /root/.local/share/godot/export_templates/4.3.stable "$HOME/.local/share/godot/export_templates/4.3.stable"
+          if [ -d "/root/.local/share/godot/export_templates/$GODOT_VERSION.stable" ] && [ ! -d "$HOME/.local/share/godot/export_templates/$GODOT_VERSION.stable" ]; then
+            cp -a "/root/.local/share/godot/export_templates/$GODOT_VERSION.stable" "$HOME/.local/share/godot/export_templates/"
           fi
+          godot --headless --version | grep -F "$GODOT_VERSION."
+          test -s "$HOME/.local/share/godot/export_templates/$GODOT_VERSION.stable/android_debug.apk"
+
+      - name: Bounded headless import
+        run: |
+          timeout 240s godot --headless --path "$PWD" --import --quit
+          test -d .godot/imported
 
       - name: Export Android debug APK
         run: |
           mkdir -p build
-          godot --version
-          godot --headless --path . --export-debug "Android" build/WorldVehicles3D-debug.apk
+          timeout 240s godot --headless --path "$PWD" --export-debug "Android" build/WorldVehicles3D-debug.apk
           test -s build/WorldVehicles3D-debug.apk
 
       - name: Upload APK
