@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dcobpw6pdevg2"]
+
+[ext_resource type="Script" uid="uid://cmbc6hdrh7tnw" path="res://Scripts/sprint/SprintRace.gd" id="1_r2s8v"]
+
+[node name="Sprint" type="Node3D" unique_id=646351029]
+script = ExtResource("1_r2s8v")

@@ -1,0 +1,101 @@
+[gd_scene format=3 uid="uid://cq0e7kogvy3so"]
+
+[ext_resource type="Script" uid="uid://65clsmi11gv5" path="res://Scripts/main.gd" id="1_6bp64"]
+[ext_resource type="Script" path="res://Scripts/ui/mobile_hud.gd" id="12_mobile"]
+[ext_resource type="Shader" uid="uid://6hb34jpqci2e" path="res://Material/sky.gdshader" id="3_6iyac"]
+[ext_resource type="PackedScene" uid="uid://d1iwxqcpwrsai" path="res://Scenes/ui/ui_manager.tscn" id="5_21xkr"]
+[ext_resource type="PackedScene" uid="uid://dywq1p6f1dy25" path="res://Scenes/camera.tscn" id="6_6iyac"]
+[ext_resource type="PackedScene" uid="uid://ct85a3c67xqce" path="res://Models/Cars/Lando.tscn" id="6_21xkr"]
+[ext_resource type="PackedScene" uid="uid://dn0qui4knucok" path="res://Scenes/map.tscn" id="11_d1ilt"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_6iyac"]
+shader = ExtResource("3_6iyac")
+shader_parameter/day_top_color = Color(0.48819095, 0.73644847, 1, 1)
+shader_parameter/day_bottom_color = Color(0.56727517, 0.7668846, 0.9850485, 1)
+shader_parameter/sunset_top_color = Color(0.7, 0.75, 1, 1)
+shader_parameter/sunset_bottom_color = Color(1, 0.5, 0.7, 1)
+shader_parameter/night_top_color = Color(0.02, 0, 0.04, 1)
+shader_parameter/night_bottom_color = Color(0.1, 0, 0.2, 1)
+shader_parameter/horizon_color = Color(0, 0, 0, 1)
+shader_parameter/horizon_blur = 1.0
+shader_parameter/sun_color = Color(10, 8, 1, 1)
+shader_parameter/sun_sunset_color = Color(10, 0, 0, 1)
+shader_parameter/sun_size = 0.2
+shader_parameter/sun_blur = 10.0
+shader_parameter/moon_color = Color(1, 0.95, 0.7, 1)
+shader_parameter/moon_size = 0.06
+shader_parameter/moon_blur = 0.1
+shader_parameter/clouds_edge_color = Color(0.8, 0.8, 0.98, 1)
+shader_parameter/clouds_top_color = Color(1, 1, 1, 1)
+shader_parameter/clouds_middle_color = Color(0.92, 0.92, 0.98, 1)
+shader_parameter/clouds_bottom_color = Color(0.83, 0.83, 0.94, 1)
+shader_parameter/clouds_speed = 2.0
+shader_parameter/clouds_direction = 0.2
+shader_parameter/clouds_scale = 2.0199999548489602
+shader_parameter/clouds_cutoff = 0.3
+shader_parameter/clouds_fuzziness = 0.0
+shader_parameter/clouds_weight = 0.0
+shader_parameter/clouds_blur = 0.25
+shader_parameter/stars_speed = 1.0
+shader_parameter/overwritten_time = 0.0
+
+[sub_resource type="Sky" id="Sky_fdnlq"]
+sky_material = SubResource("ShaderMaterial_6iyac")
+
+[sub_resource type="Environment" id="Environment_ohhpf"]
+background_mode = 2
+sky = SubResource("Sky_fdnlq")
+ambient_light_color = Color(0.20747629, 0.23096249, 0.27880508, 1)
+ambient_light_sky_contribution = 0.5
+fog_enabled = true
+fog_light_color = Color(0.49803922, 0.49803922, 0.79607844, 1)
+fog_density = 0.001
+fog_sky_affect = 0.0
+fog_depth_curve = 0.25881562
+fog_depth_begin = 0.0
+fog_depth_end = 53.0
+adjustment_enabled = true
+
+[node name="Main" type="Node3D" unique_id=933953204]
+script = ExtResource("1_6bp64")
+
+[node name="Vehicles" type="Node3D" parent="." unique_id=1702075730 groups=["vehicles"]]
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1602604216]
+transform = Transform3D(0.49999997, -0.75000024, 0.4330126, 0, 0.4999999, 0.8660255, -0.8660254, -0.4330127, 0.25, 0, 10, 0)
+shadow_enabled = true
+shadow_opacity = 0.6
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=311482455]
+environment = SubResource("Environment_ohhpf")
+
+[node name="CameraAxis" parent="." unique_id=289753579 groups=["camera"] instance=ExtResource("6_6iyac")]
+transform = Transform3D(-0.83651614, 0.25881904, -0.482963, 0.22414383, 0.96592575, 0.1294095, 0.5, -1.9595277e-08, -0.86602527, -552.2235, 120.897766, 479.99997)
+
+[node name="Map" parent="." unique_id=213433501 instance=ExtResource("11_d1ilt")]
+
+[node name="UIManager" parent="." unique_id=429781008 instance=ExtResource("5_21xkr")]
+
+[node name="PlayerSpawn" type="Marker3D" parent="." unique_id=96823950]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 435.3081, 51, -471.56598)
+
+[node name="Vehicle" parent="." unique_id=973883457 instance=ExtResource("6_21xkr")]
+transform = Transform3D(-0.6893288, 0, 0.72444856, 0, 0.9999999, 0, -0.72444856, 0, -0.6893287, -518.12286, 110.999084, 484.11868)
+mass = 90.0
+sleeping = true
+can_sleep = true
+lock_rotation = true
+freeze = true
+
+[node name="MobileHUD" type="CanvasLayer" parent="."]
+layer = 50
+script = ExtResource("12_mobile")
+
+[node name="Controls" type="Control" parent="MobileHUD"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
