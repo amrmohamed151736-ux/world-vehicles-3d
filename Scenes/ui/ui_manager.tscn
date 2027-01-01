@@ -2161,6 +2161,9 @@ text_overrun_behavior = 5
 uppercase = true
 
 [node name="Continue" type="Button" parent="Menu/VBox" unique_id=694205074]
+disabled = false
+focus_mode = 2
+mouse_filter = 0
 clip_children = 2
 custom_minimum_size = Vector2(200, 64)
 layout_mode = 2
@@ -2196,6 +2199,9 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Save" type="Button" parent="Menu/VBox" unique_id=1429630926]
+disabled = false
+focus_mode = 2
+mouse_filter = 0
 clip_children = 2
 custom_minimum_size = Vector2(200, 64)
 layout_mode = 2
