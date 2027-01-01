@@ -9,6 +9,8 @@ var water_bodies : Array[Path3D]
 @onready var dynamic_map := $DynamicMap
 @onready var map
 var terrain: Terrain3D
+var _mobile_update_elapsed := 0.0
+const MOBILE_UPDATE_INTERVAL := 1.0 / 12.0
 
 func update_offset(pos : Vector2) -> void:
 	static_map.position = pos * chosen_scale + get_rect().size / 2.0 - static_map.get_rect().size / 2.0
@@ -36,6 +38,11 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not is_instance_valid(dynamic_map):
 		return
+	if OS.get_name() == "Android":
+		_mobile_update_elapsed += delta
+		if _mobile_update_elapsed < MOBILE_UPDATE_INTERVAL:
+			return
+		_mobile_update_elapsed = 0.0
 	var pos := Vector2.ZERO
 	var state := get_node_or_null("/root/global")
 	if is_instance_valid(state) and is_instance_valid(state.player_car):
