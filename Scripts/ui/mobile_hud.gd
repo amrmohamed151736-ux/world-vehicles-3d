@@ -5,6 +5,9 @@ var _buttons: Array[Button] = []
 var _touch_index: Dictionary = {}
 var _pressed_action_counts: Dictionary = {}
 var _mouse_active := false
+var _fps_label: Label
+var _fps_elapsed := 0.0
+const FPS_REFRESH_INTERVAL := 0.5
 
 const BUTTON_NORMAL := Color(0.025, 0.055, 0.085, 0.82)
 const BUTTON_PRESSED := Color(0.08, 0.28, 0.38, 0.96)
@@ -16,14 +19,34 @@ func _ready() -> void:
 	layer = 50
 	_controls = $Controls
 	_build_controls()
+	_create_fps_label()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var should_show := _should_show_hud()
 	if visible != should_show:
 		visible = should_show
 		if not visible:
 			_clear_all_touches()
+	if visible and is_instance_valid(_fps_label):
+		_fps_elapsed += delta
+		if _fps_elapsed >= FPS_REFRESH_INTERVAL:
+			_fps_elapsed = 0.0
+			_fps_label.text = "FPS: %d" % Engine.get_frames_per_second()
+
+func _create_fps_label() -> void:
+	_fps_label = Label.new()
+	_fps_label.name = "PerformanceFPS"
+	_fps_label.text = "FPS: --"
+	_fps_label.position = Vector2(14.0, 12.0)
+	_fps_label.size = Vector2(120.0, 28.0)
+	_fps_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fps_label.add_theme_font_size_override("font_size", 18)
+	_fps_label.add_theme_color_override("font_color", Color(0.92, 0.98, 1.0, 1.0))
+	_fps_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.85))
+	_fps_label.add_theme_constant_override("shadow_offset_x", 1)
+	_fps_label.add_theme_constant_override("shadow_offset_y", 1)
+	_controls.add_child(_fps_label)
 
 
 func _should_show_hud() -> bool:
